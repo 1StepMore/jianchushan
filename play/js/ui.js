@@ -34,9 +34,18 @@
     else show(null);
     lastLevelupState = st;
   }
+  var picksNeeded=1, lastRenderLv=-1, adUsed=false;
   function renderCards(){
+    if(eng.S.level!==lastRenderLv){ picksNeeded=1; adUsed=false; lastRenderLv=eng.S.level; }
     var box=$('cards'); box.innerHTML=''; var RC={white:'#e6e6e6',green:'#7ad86b',blue:'#5fa8ff',purple:'#b06bff',orange:'#ff9a3c'};
-    eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=RC[u.rarity]||'#e6e6e6'; b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id); b.onclick=function(){ eng.chooseUpgrade(i); syncUI(); }; box.appendChild(b); });
+    var tip=document.createElement('div'); tip.style.cssText='width:100%;text-align:center;color:#ffe066;font:bold 13px "Courier New",monospace;margin:0 0 6px'; tip.textContent='选 '+picksNeeded+' 张'+(picksNeeded===1?'（看广告可多选1）':''); box.appendChild(tip);
+    eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=RC[u.rarity]||'#e6e6e6'; b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id);
+      b.onclick=function(){ var idx=eng.S.pending.indexOf(u); if(idx<0) return; eng.applyUpgrade(idx); picksNeeded--; if(picksNeeded<=0){ eng.endLevel(); picksNeeded=1; syncUI(); } else { renderCards(); } }; box.appendChild(b); });
+    if(picksNeeded===1 && !adUsed && eng.S.pending.length>1){
+      var ad=document.createElement('button'); ad.className='card'; ad.style.cssText='border-color:#ff9a3c;color:#ff9a3c;box-shadow:0 0 0 2px #ff9a3c,4px 4px 0 #0a0e14'; ad.textContent='📺 看广告 · 多选 1 张';
+      ad.onclick=function(){ function grant(){ adUsed=true; picksNeeded=2; renderCards(); } if(window.AdAdapter&&window.AdAdapter.isReal&&window.AdAdapter.isReal()&&window.AdAdapter.showRewarded){ window.AdAdapter.showRewarded('pick2',{onReward:grant,onFail:function(){}}); } else { grant(); } };
+      box.appendChild(ad);
+    }
   }
   $('start').onclick=function(){ eng.startRun(); syncUI(); };
   $('revive').onclick=function(){ eng.requestRevive(function(){ /* 广告失败留在 dead */ syncUI(); }); };
@@ -56,9 +65,10 @@
       ctx.globalAlpha=0.85; ctx.drawImage(IMG.bg,(CONFIG.W-dw)/2,(CONFIG.H-dh)/2,dw,dh); ctx.globalAlpha=1;
     }
     ctx.fillStyle=C.proj; S.projectiles.forEach(function(pr){ ctx.beginPath(); ctx.arc(pr.x,pr.y,4,0,7); ctx.fill(); });
-    var halo={wolf:'rgba(120,200,255,0.30)',tree:'rgba(120,230,140,0.30)',spirit:'rgba(200,140,255,0.35)',boss:'rgba(255,90,90,0.4)'};
-    S.enemies.forEach(function(e){ var h=(e.r||14)*(e.type==='boss'?1.9:2.6); ctx.beginPath(); ctx.fillStyle=halo[e.type]||'rgba(255,120,120,0.3)'; ctx.arc(e.x,e.y,h,0,7); ctx.fill();
-      var img=e.type==='tree'?IMG.tree:(e.type==='spirit'?IMG.spirit:IMG.wolf); var hp=(e.r||14)*(e.type==='boss'?4.2:3.4); drawSpr(img,e.x,e.y,hp,C.enemy,e.r); });
+    ctx.fillStyle='#ff5a5a'; (S.eproj||[]).forEach(function(pr){ ctx.beginPath(); ctx.arc(pr.x,pr.y,3,0,7); ctx.fill(); });
+    var halo={wolf:'rgba(120,200,255,0.30)',tree:'rgba(120,230,140,0.30)',spirit:'rgba(200,140,255,0.35)',archer:'rgba(255,180,120,0.35)',elite:'rgba(255,90,90,0.42)',boss:'rgba(255,60,60,0.45)'};
+    S.enemies.forEach(function(e){ var big=(e.type==='boss'?1.9:(e.type==='elite'?2.2:2.6)); var h=(e.r||14)*big; ctx.beginPath(); ctx.fillStyle=halo[e.type]||'rgba(255,120,120,0.3)'; ctx.arc(e.x,e.y,h,0,7); ctx.fill();
+      var img=(e.type==='tree')?IMG.tree:((e.type==='spirit'||e.type==='archer')?IMG.spirit:IMG.wolf); var hs=(e.r||14)*((e.type==='boss')?4.2:((e.type==='elite')?3.8:3.4)); drawSpr(img,e.x,e.y,hs,C.enemy,e.r); });
     // 协战灵兽
     (S.companions||[]).forEach(function(c){ ctx.beginPath(); ctx.fillStyle='rgba(180,150,255,0.9)'; ctx.arc(c.x,c.y,7,0,7); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.stroke(); });
     if(S.player) drawSpr(IMG.player,S.player.x,S.player.y,64,C.player,S.player.r);
