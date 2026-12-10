@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剑出山 · 像素仙侠 Roguelike</title>
+<style>
+:root{--ink:#0b0e14;--jade:#8affc1;--gold:#ffe066;--cyan:#5fd0ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#16202e,#080a0f 70%);color:#e8eef6;font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:none}
+.wrap{max-width:900px;margin:0 auto;padding:40px 22px 70px;text-align:center}
+h1{font-family:'Courier New',monospace;font-size:54px;letter-spacing:6px;margin:8px 0 2px;color:var(--gold);text-shadow:3px 3px 0 #000}
+.sub{font-family:'Courier New',monospace;letter-spacing:3px;color:var(--cyan);margin:0 0 4px;text-transform:uppercase}
+.tag{color:#9fb2c6;margin:14px 0 26px}
+.chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 30px}
+.chip{font-family:'Courier New',monospace;border:3px solid #0a0e14;box-shadow:3px 3px 0 #0a0e14;background:#1c2636;color:#cfe0f0;padding:5px 12px;font-size:13px}
+.shot{width:100%;max-width:320px;border:4px solid #0a0e14;box-shadow:6px 6px 0 #0a0e14;image-rendering:pixelated;margin:0 auto 30px;display:block;border-radius:0}
+.play{display:inline-block;font-family:'Courier New',monospace;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:20px;color:#04121c;background:var(--jade);border:4px solid #0a0e14;box-shadow:6px 6px 0 #0a0e14;padding:16px 40px;text-decoration:none;border-radius:0}
+.play:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #0a0e14}
+.foot{margin-top:44px;color:#5f7288;font-size:13px}
+.foot a{color:#8affc1}
+hr{border:0;border-top:1px dashed #24313f;margin:34px 0}
+</style></head><body><div class="wrap">
+<p class="sub">Pixel Xianxia · Survivors Roguelite</p>
+<h1>剑出山</h1>
+<p class="tag">一剑出山，下山历练 · 像素割草 · 全年龄仙侠 Roguelike</p>
+<div class="chips">
+<span class="chip">4 大流派：御剑/护体/身法/召灵</span>
+<span class="chip">3 妖兽 + 妖王 Boss</span>
+<span class="chip">局内三选一 · 越战越强</span>
+<span class="chip">竖屏 9:16 · HTML5</span>
+</div>
+<img class="shot" src="img/hero.png" alt="剑出山 截图">
+<div><a class="play" href="play/index.html">▶ 开始游戏</a></div>
+<hr>
+<p class="tag" style="font-size:14px">手机竖屏体验最佳 · 桌面用方向键/WASD 走位，自动出剑</p>
+<p class="foot">壹目贯维 · 《剑出山》垂直切片 v0.1 · <span id="y"></span></p>
+</div><script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body></html>

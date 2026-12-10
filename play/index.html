@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>仙侠 Roguelike · 竖屏切片</title>
+<style>
+  html,body{margin:0;height:100%;background:#0c0f14;color:#f2e9da;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  #wrap{position:relative;width:390px;height:844px;max-width:100vw;max-height:100vh;margin:0 auto;overflow:hidden;}
+  canvas{display:block;width:100%;height:100%;touch-action:none;}
+  .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:rgba(10,14,20,.86);padding:24px;box-sizing:border-box;text-align:center;}
+  .overlay.show{display:flex;}
+  h2{margin:0;font-size:22px;}
+  .btn{min-width:200px;padding:14px 18px;border:0;border-radius:14px;font-size:16px;background:#5fd0ff;color:#08111a;font-weight:700;cursor:pointer;}
+  .btn.alt{background:#2a3546;color:#e8eef6;}
+  #cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:280px;}
+  .card{padding:16px;border-radius:14px;background:#1c2636;color:#e8eef6;border:1px solid #33445e;font-size:16px;cursor:pointer;}
+  .card:hover{background:#243348;}
+  .muted{color:#9fb0c4;font-size:13px;}
+
+    /* ---- 像素UI覆盖 ---- */
+    body{ -webkit-font-smoothing:none; }
+    h2{ font-family:'Courier New',monospace; letter-spacing:1px; color:#ffe066; text-shadow:2px 2px 0 #000; }
+    .muted{ font-family:'Courier New',monospace; }
+    .btn,.btn.alt{ border-radius:0 !important; border:3px solid #0a0e14; box-shadow:4px 4px 0 #0a0e14; font-family:'Courier New',monospace; letter-spacing:1px; text-transform:uppercase; font-weight:700; }
+    .card{ border-radius:0 !important; border:3px solid #0a0e14; box-shadow:4px 4px 0 #0a0e14; font-family:'Courier New',monospace; letter-spacing:.5px; }
+    #wrap{ box-shadow:0 0 0 4px #0a0e14 inset; }
+  </style></head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="390" height="844"></canvas>
+
+  <div id="menu" class="overlay show">
+    <h2>仙侠 Roguelike</h2>
+    <div class="muted">竖屏垂直切片 · 试用核心循环</div>
+    <button id="start" class="btn">开始游戏</button>
+    <div class="muted">WASD/方向键 或 触摸拖动移动 · 自动攻击</div>
+  </div>
+
+  <div id="levelup" class="overlay">
+    <h2>突破！三选一</h2>
+    <div id="cards"></div>
+  </div>
+
+  <div id="dead" class="overlay">
+    <h2>道消身陨</h2>
+    <div class="muted">本局灵力 <b id="deadCoins">0</b></div>
+    <button id="revive" class="btn">看广告复活（半血）</button>
+    <button id="giveup" class="btn alt">结算</button>
+  </div>
+
+  <div id="settle" class="overlay">
+    <h2>结算</h2>
+    <div class="muted">获得灵力 <b id="settleCoins">0</b></div>
+    <button id="double" class="btn">看广告双倍</button>
+    <button id="again" class="btn alt">重开</button>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/adadapter.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body></html>
