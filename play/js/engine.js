@@ -3,19 +3,21 @@
  */
 (function (root) {
   var UPGRADES = [
-    {id:'sw_dmg',   build:'御剑', label:'御剑 · 剑气伤害 +4',   apply:function(p){ p.atk+=4; }},
-    {id:'sw_fire',  build:'御剑', label:'御剑 · 出剑更快',       apply:function(p){ p.fireCd=Math.max(0.14,p.fireCd*0.85); }},
-    {id:'sw_multi', build:'御剑', label:'御剑 · 多一道剑气',     apply:function(p){ p.atkCount=Math.min(5,(p.atkCount||1)+1); }},
-    {id:'au_hp',    build:'护体', label:'护体 · 生命 +20',       apply:function(p){ p.maxHp+=20; p.hp+=20; }},
-    {id:'au_dr',    build:'护体', label:'护体 · 减伤 +8%',       apply:function(p){ p.dmgReduce=Math.min(0.6,(p.dmgReduce||0)+0.08); }},
-    {id:'au_regen', build:'护体', label:'护体 · 每秒回血 +1',     apply:function(p){ p.regen=(p.regen||0)+1; }},
-    {id:'mo_speed', build:'身法', label:'身法 · 移速 +12%',      apply:function(p){ p.speed*=1.12; }},
-    {id:'mo_small', build:'身法', label:'身法 · 身形更小',       apply:function(p){ p.r=Math.max(8,p.r-2); }},
-    {id:'mo_fire',  build:'身法', label:'身法 · 攻速 +',         apply:function(p){ p.fireCd=Math.max(0.12,p.fireCd*0.9); }},
-    {id:'su_summon',build:'召灵', label:'召灵 · 招一只灵兽协战', apply:function(p){ /* engine 处理 */ }}
+    {id:'sw_dmg',   build:'御剑', rarity:'white',  label:'御剑 · 剑气伤害 +4',   apply:function(p){ p.atk+=4; }},
+    {id:'sw_fire',  build:'御剑', rarity:'green',  label:'御剑 · 出剑更快',       apply:function(p){ p.fireCd=Math.max(0.14,p.fireCd*0.85); }},
+    {id:'sw_multi', build:'御剑', rarity:'purple', label:'御剑 · 多一道剑气',     apply:function(p){ p.atkCount=Math.min(5,(p.atkCount||1)+1); }},
+    {id:'au_hp',    build:'护体', rarity:'white',  label:'护体 · 生命 +20',       apply:function(p){ p.maxHp+=20; p.hp+=20; }},
+    {id:'au_dr',    build:'护体', rarity:'green',  label:'护体 · 减伤 +8%',       apply:function(p){ p.dmgReduce=Math.min(0.6,(p.dmgReduce||0)+0.08); }},
+    {id:'au_regen', build:'护体', rarity:'green',  label:'护体 · 每秒回血 +1',     apply:function(p){ p.regen=(p.regen||0)+1; }},
+    {id:'mo_speed', build:'身法', rarity:'blue',   label:'身法 · 移速 +12%',      apply:function(p){ p.speed*=1.12; }},
+    {id:'mo_small', build:'身法', rarity:'blue',   label:'身法 · 身形更小',       apply:function(p){ p.r=Math.max(8,p.r-2); }},
+    {id:'mo_fire',  build:'身法', rarity:'blue',   label:'身法 · 攻速 +',         apply:function(p){ p.fireCd=Math.max(0.12,p.fireCd*0.9); }},
+    {id:'su_summon',build:'召灵', rarity:'purple', label:'召灵 · 招一只灵兽协战', apply:function(p){ /* engine 处理 */ }},
+    {id:'or_homing',build:'剑',   rarity:'orange', label:'传说 · 剑气追魂（飞剑自动索敌）', apply:function(p){ p.homing=true; }},
+    {id:'or_reflect',build:'护体',rarity:'orange', label:'传说 · 以彼之道（受伤反弹）',     apply:function(p){ p.reflect=(p.reflect||0)+0.35; }}
   ];
   // 升级出现权重（平衡：多一道剑气+50% 边际过高→权重1最稀有；伤害/攻击向常规）
-  var UPW={sw_dmg:5, sw_fire:3, sw_multi:1, au_hp:4, au_dr:4, au_regen:3, mo_speed:4, mo_small:3, mo_fire:4, su_summon:4};
+  var UPW={sw_dmg:5, sw_fire:3, sw_multi:1, au_hp:4, au_dr:4, au_regen:3, mo_speed:4, mo_small:3, mo_fire:4, su_summon:4, or_homing:1, or_reflect:1};
   function enemyStats(type, base) {
     if (type==='tree')   return { r:17, hp: base*1.6, dmg:15, speed:26 };
     if (type==='spirit') return { r:11, hp: base*0.7, dmg:10, speed:84 };
@@ -31,7 +33,7 @@
     function resetPlayer() {
       var maxHp = (cfg.MAXHP0||100) + (S.meta.talents.hp||0)*20;
       var atk = 10 + (S.meta.talents.atk||0)*3;
-      S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0 };
+      S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0, homing:false, reflect:0 };
       S.enemies=[]; S.projectiles=[]; S.companions=[]; S.time=0; S.kills=0; S.exp=0; S.level=1;
       S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false;
     }
@@ -53,6 +55,10 @@
         var r=Math.random()*tot, acc=0, idx=0;
         for(i=0;i<pool.length;i++){ acc+=(UPW[pool[i].id]||3); if(r<=acc){ idx=i; break; } }
         out.push(pool.splice(idx,1)[0]); }
+      if(S.level%5===0 && !out.some(function(u){return u.rarity==='orange';})){
+        var ors=pool.filter(function(u){return u.rarity==='orange';});
+        if(ors.length) out[out.length-1]=ors[Math.floor(Math.random()*ors.length)];
+      }
       return out; }
     function chooseUpgrade(i){ var u=S.pending[i]; if(!u) return;
       if(u.id==='su_summon'){ S.companions.push({ angle:Math.random()*6.28, cd:0 }); }
@@ -74,19 +80,19 @@
       if(S.spawnAcc>1) S.spawnAcc=1;
       for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var ex=p.x-e.x, ey=p.y-e.y, d=Math.hypot(ex,ey)||1;
         e.x+=ex/d*e.speed*dt; e.y+=ey/d*e.speed*dt;
-        if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); } }
-      // 召灵协战
+        if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); if(p.reflect){ e.hp-=e.dmg*dt*2*p.reflect*3; if(e.hp<=0){ killEnemy(e); i--; } } } }
+      // 召灵协战（主动索敌：绕身游走 + 自动向最近敌发射灵弹）
       for(var ci=0;ci<S.companions.length;ci++){ var c=S.companions[ci]; c.angle+=dt*2.2;
         c.x=p.x+Math.cos(c.angle)*58; c.y=p.y+Math.sin(c.angle)*58; c.cd=(c.cd||0)-dt;
-        if(c.cd<=0 && S.enemies.length){ var be=null,bd=120; for(var ei=0;ei<S.enemies.length;ei++){ var en2=S.enemies[ei]; var dd2=Math.hypot(en2.x-c.x,en2.y-c.y); if(dd2<bd){bd=dd2;be=en2;} }
-          if(be){ be.hp-=10; c.cd=0.6; if(be.hp<=0) killEnemy(be); } } }
+        if(c.cd<=0 && S.enemies.length){ var be=null,bd=1e9; for(var ei=0;ei<S.enemies.length;ei++){ var en2=S.enemies[ei]; var dd2=Math.hypot(en2.x-c.x,en2.y-c.y); if(dd2<bd){bd=dd2;be=en2;} }
+          if(be){ c.cd=0.55; S.projectiles.push({x:c.x,y:c.y,tx:be.x,ty:be.y,dmg:12,speed:cfg.PROJ_SPEED,life:1.6}); } } }
       // 自动攻击（多道剑气）
       S.fireAcc+=dt;
       if(S.fireAcc>=p.fireCd && S.enemies.length){ S.fireAcc=0;
         var ne=null,nd=1e9; for(var a=0;a<S.enemies.length;a++){ var ee=S.enemies[a]; var dd=Math.hypot(ee.x-p.x,ee.y-p.y); if(dd<nd){nd=dd;ne=ee;} }
         if(ne){ var base=Math.atan2(ne.y-p.y,ne.x-p.x), n=p.atkCount||1;
-          for(var s=0;s<n;s++){ var ang=base+(s-(n-1)/2)*0.18; S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(ang)*500,ty:p.y+Math.sin(ang)*500,dmg:p.atk,speed:cfg.PROJ_SPEED,life:2.5}); } } }
-      for(var j=S.projectiles.length-1;j>=0;j--){ var pr=S.projectiles[j]; var pdx=pr.tx-pr.x,pdy=pr.ty-pr.y,pd=Math.hypot(pdx,pdy)||1; pr.x+=pdx/pd*pr.speed*dt; pr.y+=pdy/pd*pr.speed*dt; pr.life-=dt;
+          for(var s=0;s<n;s++){ var ang=base+(s-(n-1)/2)*0.18; S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(ang)*500,ty:p.y+Math.sin(ang)*500,dmg:p.atk,speed:cfg.PROJ_SPEED,life:2.5,homing:p.homing?1:0}); } } }
+      for(var j=S.projectiles.length-1;j>=0;j--){ var pr=S.projectiles[j]; if(pr.homing && S.enemies.length){ var hn=null,hd=1e9; for(var hh=0;hh<S.enemies.length;hh++){ var he=S.enemies[hh]; var hdd=Math.hypot(he.x-pr.x,he.y-pr.y); if(hdd<hd){hd=hdd;hn=he;} } if(hn){ pr.tx=hn.x; pr.ty=hn.y; } } var pdx=pr.tx-pr.x,pdy=pr.ty-pr.y,pd=Math.hypot(pdx,pdy)||1; pr.x+=pdx/pd*pr.speed*dt; pr.y+=pdy/pd*pr.speed*dt; pr.life-=dt;
         for(var k=S.enemies.length-1;k>=0;k--){ var en=S.enemies[k]; if(Math.hypot(en.x-pr.x,en.y-pr.y)<en.r+6){ en.hp-=pr.dmg; pr.life=-1; if(en.hp<=0) killEnemy(en); break; } }
         if(pr.life<=0) S.projectiles.splice(j,1); }
       if(p.hp<=0){ p.hp=0; onDeath(); }

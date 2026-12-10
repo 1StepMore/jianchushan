@@ -35,8 +35,8 @@
     lastLevelupState = st;
   }
   function renderCards(){
-    var box=$('cards'); box.innerHTML='';
-    eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id); b.onclick=function(){ eng.chooseUpgrade(i); syncUI(); }; box.appendChild(b); });
+    var box=$('cards'); box.innerHTML=''; var RC={white:'#e6e6e6',green:'#7ad86b',blue:'#5fa8ff',purple:'#b06bff',orange:'#ff9a3c'};
+    eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=RC[u.rarity]||'#e6e6e6'; b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id); b.onclick=function(){ eng.chooseUpgrade(i); syncUI(); }; box.appendChild(b); });
   }
   $('start').onclick=function(){ eng.startRun(); syncUI(); };
   $('revive').onclick=function(){ eng.requestRevive(function(){ /* 广告失败留在 dead */ syncUI(); }); };
