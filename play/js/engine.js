@@ -14,6 +14,8 @@
     {id:'mo_fire',  build:'身法', label:'身法 · 攻速 +',         apply:function(p){ p.fireCd=Math.max(0.12,p.fireCd*0.9); }},
     {id:'su_summon',build:'召灵', label:'召灵 · 招一只灵兽协战', apply:function(p){ /* engine 处理 */ }}
   ];
+  // 升级出现权重（平衡：多一道剑气+50% 边际过高→权重1最稀有；伤害/攻击向常规）
+  var UPW={sw_dmg:5, sw_fire:3, sw_multi:1, au_hp:4, au_dr:4, au_regen:3, mo_speed:4, mo_small:3, mo_fire:4, su_summon:4};
   function enemyStats(type, base) {
     if (type==='tree')   return { r:17, hp: base*1.6, dmg:15, speed:26 };
     if (type==='spirit') return { r:11, hp: base*0.7, dmg:10, speed:84 };
@@ -27,7 +29,7 @@
       meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0} } };
     try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = JSON.parse(raw); } catch(e){}
     function resetPlayer() {
-      var maxHp = 100 + (S.meta.talents.hp||0)*20;
+      var maxHp = (cfg.MAXHP0||100) + (S.meta.talents.hp||0)*20;
       var atk = 10 + (S.meta.talents.atk||0)*3;
       S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0 };
       S.enemies=[]; S.projectiles=[]; S.companions=[]; S.time=0; S.kills=0; S.exp=0; S.level=1;
@@ -38,15 +40,20 @@
     function edgePos(){ var s=Math.floor(Math.random()*4),x,y;
       if(s===0){x=Math.random()*cfg.W;y=-24;} else if(s===1){x=cfg.W+24;y=Math.random()*cfg.H;}
       else if(s===2){x=Math.random()*cfg.W;y=cfg.H+24;} else {x=-24;y=Math.random()*cfg.H;} return {x:x,y:y}; }
-    function spawnEnemy(){ var t=Math.random(); var type = t<0.5?'wolf':(t<0.82?'tree':'spirit');
-      var base=20+S.time*2.5; var st=enemyStats(type,base); var p=edgePos();
-      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed+0,type:type }); }
-    function spawnBoss(){ var p=edgePos(); var st=enemyStats('boss',20+S.time*2.5);
+    function spawnEnemy(DPS){ DPS=DPS||10; var t=Math.random(); var type = t<0.5?'wolf':(t<0.82?'tree':'spirit');
+      var hp=cfg.EHP0+cfg.EHP_DPS*DPS; var st=enemyStats(type,hp); var p=edgePos();
+      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:type }); }
+    function spawnBoss(DPS){ var p=edgePos(); var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('boss', base*cfg.BOSS_HP_MUL);
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'boss' }); }
     function killEnemy(e){ var ix=S.enemies.indexOf(e); if(ix<0) return; S.enemies.splice(ix,1); S.kills++; S.exp+=10;
       if(S.exp>=expNeed()){ S.state='levelup'; S.pending=rollUpgrades(); } }
     function rollUpgrades(){ var pool=UPGRADES.slice(); var out=[];
-      while(out.length<3 && pool.length){ out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); } return out; }
+      while(out.length<3 && pool.length){
+        var tot=0,i; for(i=0;i<pool.length;i++) tot+=(UPW[pool[i].id]||3);
+        var r=Math.random()*tot, acc=0, idx=0;
+        for(i=0;i<pool.length;i++){ acc+=(UPW[pool[i].id]||3); if(r<=acc){ idx=i; break; } }
+        out.push(pool.splice(idx,1)[0]); }
+      return out; }
     function chooseUpgrade(i){ var u=S.pending[i]; if(!u) return;
       if(u.id==='su_summon'){ S.companions.push({ angle:Math.random()*6.28, cd:0 }); }
       else { u.apply(S.player); }
@@ -59,9 +66,12 @@
       var dx=(input.right?1:0)-(input.left?1:0), dy=(input.down?1:0)-(input.up?1:0), len=Math.hypot(dx,dy)||1;
       p.x+=dx/len*p.speed*dt; p.y+=dy/len*p.speed*dt;
       p.x=Math.max(p.r,Math.min(cfg.W-p.r,p.x)); p.y=Math.max(p.r,Math.min(cfg.H-p.r,p.y));
-      S.spawnAcc+=dt;
-      while(S.spawnAcc>=cfg.SPAWN_IVL){ S.spawnAcc-=cfg.SPAWN_IVL;
-        if(S.time>=45 && !S.bossSpawned){ S.bossSpawned=true; spawnBoss(); } else { spawnEnemy(); } }
+      var DPSproxy=p.atk*(p.atkCount||1)/p.fireCd;
+      if(S.time>=cfg.BOSS_T && !S.bossSpawned){ S.bossSpawned=true; spawnBoss(DPSproxy); }
+      var tgt=cfg.TGT0+(cfg.TGT_MAX-cfg.TGT0)*Math.min(1,S.time/cfg.TGT_RAMP);
+      S.spawnAcc+=dt; var capRate=8;
+      while(S.enemies.length<tgt && S.spawnAcc>=1/capRate){ S.spawnAcc-=1/capRate; spawnEnemy(DPSproxy); }
+      if(S.spawnAcc>1) S.spawnAcc=1;
       for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var ex=p.x-e.x, ey=p.y-e.y, d=Math.hypot(ex,ey)||1;
         e.x+=ex/d*e.speed*dt; e.y+=ey/d*e.speed*dt;
         if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); } }
