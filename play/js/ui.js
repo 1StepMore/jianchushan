@@ -173,8 +173,13 @@
       if(e.type==='archer'){ ctx.save(); ctx.strokeStyle='#d9c27a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x+Math.cos(_a)*e.r*1.05,e.y+Math.sin(_a)*e.r*1.05,e.r*0.9,_a-1.1,_a+1.1); ctx.stroke(); var _chg=Math.max(0,1-((e.shootCd||0)/0.5)); if(_chg>0){ ctx.globalAlpha=0.85; ctx.fillStyle='#ffe066'; ctx.beginPath(); ctx.arc(e.x+Math.cos(_a)*e.r*1.7,e.y+Math.sin(_a)*e.r*1.7,2+_chg*3,0,7); ctx.fill(); } ctx.restore(); }
       var _atk=((e.type==='wolf'||e.type==='tree'||e.type==='spirit') && _d < e.r+14+22), _lx=0,_ly=0;
       if(_atk){ var _lun=Math.max(0,Math.sin(performance.now()/120))*6; _lx=_dx/_d*_lun; _ly=_dy/_d*_lun; }
+      var _mv=(Math.abs(e.x-(e._px===undefined?e.x:e._px))+Math.abs(e.y-(e._py===undefined?e.y:e._py)))>0.35; e._px=e.x; e._py=e.y;
+      var _bob=_mv?Math.sin(performance.now()/105+e.x)*2.0:Math.sin(performance.now()/260+e.x)*0.7;
       if(e.freeze>0){ ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle='#bfeaff'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r+3,0,7); ctx.fill(); ctx.restore(); }
-      drawSpr(img, e.x+_lx, e.y+_ly, hs*(_atk?1.12:1), C.enemy, e.r);
+      drawSpr(img, e.x+_lx, e.y+_ly+_bob, hs*(_atk?1.12:1), C.enemy, e.r);
+      if(e.hitT>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(0.85,e.hitT/0.12*0.85); ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob,e.r*1.25,0,7); ctx.fill(); ctx.restore(); }
+      if(e.type==='elite'){ ctx.save(); ctx.fillStyle='#c86bff'; for(var _cr=-1;_cr<=1;_cr++){ var _cx=e.x+_lx+_cr*e.r*0.55, _cy=e.y+_ly+_bob-e.r*1.35; ctx.beginPath(); ctx.moveTo(_cx-4,_cy+6); ctx.lineTo(_cx,_cy-7); ctx.lineTo(_cx+4,_cy+6); ctx.closePath(); ctx.fill(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob-e.r*0.2,2.4,0,7); ctx.fill(); ctx.restore(); }
+      if(e.type==='boss' && e.phase===2){ ctx.save(); ctx.globalAlpha=0.5+0.2*Math.sin(performance.now()/90); ctx.strokeStyle='#ff3a3a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.5,0,7); ctx.stroke(); ctx.restore(); }
       if(_atk){ ctx.save(); ctx.globalAlpha=0.5; ctx.strokeStyle='#ff8a5a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x,e.y,e.r+8,_a-0.6,_a+0.6); ctx.stroke(); ctx.restore(); }
       drawEnemyStatus(e);
     });
