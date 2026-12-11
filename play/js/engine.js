@@ -138,7 +138,7 @@
     function tick(dt, input){
       if(S.state!=='playing') return; input=input||{}; dt=Math.min(dt,0.05); S.time+=dt;
       var p=S.player;
-      if(p.regen>0) p.hp=Math.min(p.maxHp, p.hp+p.regen*dt);
+      if(p.regen>0) p.hp=Math.min(p.maxHp, p.hp+p.regen*dt); if(p.flashT>0) p.flashT-=dt;
       var dx=(input.right?1:0)-(input.left?1:0), dy=(input.down?1:0)-(input.up?1:0), len=Math.hypot(dx,dy)||1;
       p.x+=dx/len*p.speed*dt; p.y+=dy/len*p.speed*dt;
       p.x=Math.max(p.r,Math.min(cfg.W-p.r,p.x)); p.y=Math.max(p.r,Math.min(cfg.H-p.r,p.y));
@@ -146,7 +146,7 @@
       if(S.bossIntro>0) S.bossIntro-=dt;
       var bossAt=cfg.BOSS_T;
       if(S.time>=bossAt){
-        if(!S.bossSpawned){ S.bossSpawned=true; spawnBoss(DPSproxy); S.bossIntro=1.8; }
+        if(!S.bossSpawned){ S.bossSpawned=true; spawnBoss(Math.min(DPSproxy,900)); S.bossIntro=1.8; }
         S.spawnAcc+=dt; var addTgt=6;
         while(S.enemies.length<addTgt && S.spawnAcc>=0.34){ S.spawnAcc-=0.34; spawnEnemy(DPSproxy,1); }
         if(S.spawnAcc>1) S.spawnAcc=1;
@@ -166,9 +166,11 @@
         else if(e.stun>0){ e.stun-=dt; }
         else if(e.type==='archer'){ if(d>200){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } else if(d<150){ e.x-=ex/d*spd*0.7*dt; e.y-=ey/d*spd*0.7*dt; } e.shootCd=(e.shootCd||0)-dt; if(e.shootCd<=0 && d<270){ e.shootCd=1.3; var tn=d||1; S.eproj.push({x:e.x,y:e.y,vx:ex/tn*180,vy:ey/tn*180,dmg:e.dmg,life:2.2}); } }
         else { e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; }
-        if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); if(p.reflect){ e.hp-=e.dmg*dt*2*p.reflect*3; if(e.hp<=0){ killEnemy(e); i--; } } } }
+        if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); p.flashT=0.15; if(p.reflect){ e.hp-=e.dmg*dt*2*p.reflect*3; if(e.hp<=0){ killEnemy(e); i--; } } } }
+      // 轻量分离：敌人重叠时互相推开(防穿模堆叠)
+      for(var si=0;si<S.enemies.length;si++){ for(var sj=si+1;sj<S.enemies.length;sj++){ var ea=S.enemies[si],eb=S.enemies[sj]; var sdx=eb.x-ea.x,sdy=eb.y-ea.y,sd=Math.hypot(sdx,sdy),minD=(ea.r+eb.r)*0.9; if(sd>0.01&&sd<minD){ var push=(minD-sd)*0.3/sd; ea.x-=sdx*push; ea.y-=sdy*push; eb.x+=sdx*push; eb.y+=sdy*push; } } }
       for(var q=S.eproj.length-1;q>=0;q--){ var epj=S.eproj[q]; epj.x+=epj.vx*dt; epj.y+=epj.vy*dt; epj.life-=dt;
-        if(Math.hypot(epj.x-p.x,epj.y-p.y)<p.r+5){ p.hp-=epj.dmg*(1-(p.dmgReduce||0)); epj.life=-1; }
+        if(Math.hypot(epj.x-p.x,epj.y-p.y)<p.r+5){ p.hp-=epj.dmg*(1-(p.dmgReduce||0)); p.flashT=0.15; epj.life=-1; }
         if(epj.life<=0||epj.x<-30||epj.x>cfg.W+30||epj.y<-30||epj.y>cfg.H+30) S.eproj.splice(q,1); }
       for(var zi=S.zones.length-1;zi>=0;zi--){ var zn2=S.zones[zi]; zn2.life-=dt; zn2.tick=(zn2.tick||0)+dt; if(zn2.tick>=0.4){ zn2.tick=0; for(var ei2=S.enemies.length-1;ei2>=0;ei2--){ var ee2=S.enemies[ei2]; if(Math.hypot(ee2.x-zn2.x,ee2.y-zn2.y)<=zn2.r){ ee2.hp-=zn2.dmg*calcMult(zn2.sys||'符',zn2.elem); if(zn2.status) applyStatus(ee2,zn2.status); if(ee2.hp<=0) killEnemy(ee2); } } } if(zn2.life<=0) S.zones.splice(zi,1); }
       for(var bi=S.beams.length-1;bi>=0;bi--){ S.beams[bi].life-=dt; if(S.beams[bi].life<=0) S.beams.splice(bi,1); }
