@@ -1,8 +1,8 @@
 /* ui.js — 竖屏 Canvas 渲染 + 输入 + 弹窗（复用 engine + AdAdapter + StorageDriver） */
 (function () {
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image()};
-  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice.png'; IMG.fx_fire.src='assets/fx_fire.png';
+  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image()};
+  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice.png'; IMG.fx_fire.src='assets/fx_fire.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth.png'; IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
   var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
@@ -146,7 +146,8 @@
     if(S.boss && S.boss.hp>0){ var bw=CONFIG.W-40, bx=20, by=88; var hpr=Math.max(0,S.boss.hp)/S.boss.maxHp;
       ctx.fillStyle='#000'; ctx.fillRect(bx-2,by-2,bw+4,16); ctx.fillStyle='#3a0e0e'; ctx.fillRect(bx,by,bw,12); ctx.fillStyle='#ff4d4d'; ctx.fillRect(bx,by,bw*hpr,12); ctx.strokeStyle='#ffe066'; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,12);
       ctx.fillStyle='#ffe066'; ctx.font='bold 12px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText((S.boss.name||'妖王')+'  '+Math.ceil(Math.max(0,S.boss.hp))+'/'+S.boss.maxHp, CONFIG.W/2, by-4); ctx.textAlign='left'; }
-    if(S.bossIntro>0){ ctx.globalAlpha=Math.min(1,S.bossIntro); ctx.fillStyle='#ffe066'; ctx.font='bold 22px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('⚠ 妖王现身',CONFIG.W/2,CONFIG.H*0.38); ctx.textAlign='left'; ctx.globalAlpha=1; }
+    if(S.bossIntro>0){ ctx.globalAlpha=Math.min(1,S.bossIntro); ctx.fillStyle='#ffe066'; ctx.font='bold 22px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('⚠ 妖王现身',CONFIG.W/2,CONFIG.H*0.38); ctx.textAlign='left'; ctx.globalAlpha=1;    }
+    ctx.save(); if(S.shake>0.2) ctx.translate((Math.random()*2-1)*S.shake,(Math.random()*2-1)*S.shake);
     var _patk=(S.player&&S.player.atk)||10; var _sca=1+Math.min(0.6,Math.max(0,(_patk-10)/60)*0.6);
     S.projectiles.forEach(function(pr){ var ang=Math.atan2(pr.ty-pr.y,pr.tx-pr.x); ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(ang);
       var _M=(pr.kind==='greatsword')?IMG.jujian:IMG.sword;
@@ -179,8 +180,16 @@
     });
     ctx.save(); ctx.globalCompositeOperation='lighter';
     (S.zones||[]).forEach(function(z){ if(z.kind==='fire' && IMG.fx_fire.complete && IMG.fx_fire.naturalWidth){ var _fs=z.r*2.6; ctx.globalAlpha=0.8; ctx.drawImage(IMG.fx_fire, z.x-_fs/2, z.y-_fs/2, _fs, _fs); } });
-    (S.beams||[]).forEach(function(b){ if(b.kind==='ice' && IMG.fx_ice.complete && IMG.fx_ice.naturalWidth){ var _is=b.r*2.3; ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*2.2)); ctx.drawImage(IMG.fx_ice, b.x-_is/2, b.y-_is/2, _is, _is); } });
+    (S.beams||[]).forEach(function(b){
+      if(b.kind==='ice' && IMG.fx_ice.complete && IMG.fx_ice.naturalWidth){ var _is=b.r*2.3; ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*2.2)); ctx.drawImage(IMG.fx_ice, b.x-_is/2, b.y-_is/2, _is, _is); }
+      else if(b.kind==='earth' && IMG.fx_earth.complete && IMG.fx_earth.naturalWidth){ var _es=b.r*2.4; ctx.globalAlpha=Math.max(0,Math.min(0.9,b.life*2.5)); ctx.drawImage(IMG.fx_earth, b.x-_es/2, b.y-_es/2, _es, _es); }
+      else if(b.kind==='thunder' && b.x2!==undefined && IMG.fx_lightning.complete && IMG.fx_lightning.naturalWidth){ var _ls=54; ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*4)); ctx.save(); ctx.translate(b.x2,b.y2); ctx.drawImage(IMG.fx_lightning,-_ls/2,-_ls/2,_ls,_ls); ctx.restore(); }
+      else if(b.kind==='death'){ ctx.globalAlpha=Math.max(0,b.life/0.3); ctx.fillStyle='#ffb066'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r*(1+(0.3-b.life)*3),0,7); ctx.fill(); }
+    });
+    (S.projectiles||[]).forEach(function(pr){ if(pr.kind==='wind' && IMG.fx_wind.complete && IMG.fx_wind.naturalWidth){ var _ws=42; ctx.globalAlpha=0.95; ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(Math.atan2(pr.ty-pr.y,pr.tx-pr.x)); ctx.drawImage(IMG.fx_wind,-_ws/2,-_ws/2,_ws,_ws); ctx.restore(); } });
     ctx.globalAlpha=1; ctx.restore();
+    (S.projectiles||[]).forEach(function(pr){ if(pr.kind==='talisman' && IMG.fx_talisman.complete && IMG.fx_talisman.naturalWidth){ var _ts=32; ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(Math.atan2(pr.ty-pr.y,pr.tx-pr.x)); ctx.globalAlpha=0.96; ctx.drawImage(IMG.fx_talisman,-_ts/2,-_ts/2,_ts,_ts); ctx.restore(); } });
+    (S.dmgs||[]).forEach(function(d){ var _a=Math.max(0,Math.min(1,d.life*1.6)); ctx.save(); ctx.globalAlpha=_a; ctx.textAlign='center'; ctx.font=(d.crit?'bold 15px':'bold 12px')+' "Courier New",monospace'; ctx.fillStyle='#000'; ctx.fillText(d.v,d.x+1,d.y+1); ctx.fillStyle=d.crit?'#ffd24a':'#ffffff'; ctx.fillText(d.v,d.x,d.y); ctx.restore(); });
     (S.beams||[]).forEach(function(b){ if(b.kind==='knock'){ ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,b.life*6)); ctx.strokeStyle='#ffffff'; ctx.shadowColor='#ffffff'; ctx.shadowBlur=4; ctx.lineWidth=2.5; ctx.beginPath(); for(var _kk=0;_kk<7;_kk++){ var _ka=_kk/7*Math.PI*2; ctx.moveTo(b.x,b.y); ctx.lineTo(b.x+Math.cos(_ka)*b.r,b.y+Math.sin(_ka)*b.r); } ctx.stroke(); ctx.shadowBlur=0; ctx.restore(); } });
     // 协战灵仆：按类型差异化(基础灵小/兽灵大橙环/树灵绿/器灵紫) + 友方地环(与小怪区分)
     (S.companions||[]).forEach(function(c){
@@ -200,6 +209,7 @@
       var _jg=(S.player.slots||[]).filter(function(s){return s.evo==='jiangang';}).length;
       if(_jg>0){ var _tt=performance.now()/1000, _nn=3+Math.min(3,_jg), _rr=82; for(var _i3=0;_i3<_nn;_i3++){ var _aa=_tt*2.2+_i3*Math.PI*2/_nn, _sx=S.player.x+Math.cos(_aa)*_rr, _sy=S.player.y+Math.sin(_aa)*_rr; if(IMG.sword.complete&&IMG.sword.naturalWidth){ ctx.save(); ctx.translate(_sx,_sy); ctx.rotate(_aa+Math.PI/2); var _hh=22,_ww=_hh*IMG.sword.naturalWidth/IMG.sword.naturalHeight; ctx.drawImage(IMG.sword,-_ww/2,-_hh/2,_ww,_hh); ctx.restore(); } else { ctx.fillStyle='#dfeaff'; ctx.beginPath(); ctx.arc(_sx,_sy,4,0,7); ctx.fill(); } } }
       var _stk=S.player.shieldStacks||0; if(_stk>0){ ctx.save(); for(var _k2=0;_k2<_stk;_k2++){ ctx.globalAlpha=0.30; ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,20+_k2*3,0,7); ctx.stroke(); } ctx.restore(); } if(S.player.shieldFlash>0){ ctx.save(); ctx.globalAlpha=Math.min(0.85,S.player.shieldFlash*2.5); ctx.strokeStyle='#eaffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,24+(0.35-S.player.shieldFlash)*140,0,7); ctx.stroke(); ctx.restore(); } }
+    ctx.restore();
     if (S.player){
       ctx.font='bold 12px "Courier New",monospace'; ctx.textBaseline='alphabetic';
       function ptxt(s,x,y,col){ ctx.fillStyle='#000'; ctx.fillText(s,x+1,y+1); ctx.fillStyle=col||'#ffe066'; ctx.fillText(s,x,y); }
@@ -213,10 +223,11 @@
       ctx.strokeStyle='#0a0e14'; ctx.lineWidth=1; ctx.strokeRect(ex,ey,ew,7);
       ptxt('EXP '+Math.floor(S.exp)+'/'+need, 8, ey+19, '#ffe066');
     }
+    if(S.player){ var _hr=(S.player.hp/S.player.maxHp); if(_hr<0.3){ ctx.save(); ctx.globalAlpha=(0.14+0.12*Math.sin(performance.now()/180))*(1-_hr/0.3); ctx.fillStyle='#ff2a2a'; var _vb=14; ctx.fillRect(0,0,CONFIG.W,_vb); ctx.fillRect(0,CONFIG.H-_vb,CONFIG.W,_vb); ctx.fillRect(0,0,_vb,CONFIG.H); ctx.fillRect(CONFIG.W-_vb,0,_vb,CONFIG.H); ctx.restore(); } }
   }
   var last=performance.now();
   var _prevBossIntro=0,_lastKills=0,_lastHit=0;
-  function frame(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; eng.tick(dt,input()); render(); syncUI();
+  function frame(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; if(eng.S&&eng.S.hitstop>0){ eng.S.hitstop-=dt; render(); syncUI(); requestAnimationFrame(frame); return; } eng.tick(dt,input()); render(); syncUI();
     var S=eng.S; if((S.bossIntro||0)>0 && _prevBossIntro<=0) sfxBoss(); _prevBossIntro=S.bossIntro||0;
     if(S.kills>_lastKills){ if(now-_lastHit>80){ sfxHit(); _lastHit=now; } _lastKills=S.kills; }
     requestAnimationFrame(frame); }
