@@ -198,16 +198,21 @@
       S.orbs.push({x:e.x,y:e.y,v:(e.type==='elite'?30:6)}); }
     function rollUpgrades(){ var _p=S.player;
       if(S.level%5===0 && S.level>0){
-        var _cards=null;
-        if(!_p.slots || _p.slots.length<3){ _cards=baseChoiceCards(); }
-        else { var evo=[]; for(var _ei=0;_ei<_p.slots.length;_ei++){ var _sl=_p.slots[_ei]; if(_sl.evo) continue; var _taken={}; for(var _qi=0;_qi<_p.slots.length;_qi++){ var _qs=_p.slots[_qi]; if(_qi!==_ei && _qs.base===_sl.base && _qs.evo) _taken[_qs.evo]=1; } var _subs=SUBOPTS[_sl.base]||[]; for(var _ej=0;_ej<_subs.length;_ej++){ if(_taken[_subs[_ej].id]) continue; evo.push({kind:'evolve',slotIdx:_ei,subId:_subs[_ej].id,build:_sl.base,rarity:'blue',label:'进化 第'+(_ei+1)+'把·'+_sl.base+'→'+_subs[_ej].name}); } } if(evo.length){ for(var _z=evo.length-1;_z>0;_z--){ var _r=Math.floor(Math.random()*(_z+1)); var _t=evo[_z];evo[_z]=evo[_r];evo[_r]=_t; } _cards=evo.slice(0,5); } }
-        if(_cards && S.level%10===0){ var _o=orangesAvailable(); if(_o.length){ _cards=_cards.slice(0,4); _cards.push(_o[0]); } }
-        if(_cards) return _cards;
+        var _cards=[];
+        if(!_p.slots || _p.slots.length<3){ var _b=baseChoiceCards(); for(var _bi=0;_bi<_b.length;_bi++) _cards.push(_b[_bi]); }
+        for(var _ei=0;_ei<_p.slots.length;_ei++){ var _sl=_p.slots[_ei]; if(_sl.evo) continue; var _taken={}; for(var _qi=0;_qi<_p.slots.length;_qi++){ var _qs=_p.slots[_qi]; if(_qi!==_ei && _qs.base===_sl.base && _qs.evo) _taken[_qs.evo]=1; } var _subs=SUBOPTS[_sl.base]||[]; for(var _ej=0;_ej<_subs.length;_ej++){ if(_taken[_subs[_ej].id]) continue; _cards.push({kind:'evolve',slotIdx:_ei,subId:_subs[_ej].id,build:_sl.base,rarity:'blue',label:'进化 第'+(_ei+1)+'把·'+_sl.base+'→'+_subs[_ej].name}); } }
+        for(var _z=_cards.length-1;_z>0;_z--){ var _r=Math.floor(Math.random()*(_z+1)); var _t=_cards[_z];_cards[_z]=_cards[_r];_cards[_r]=_t; }
+        var _out=_cards.slice(0,5);
+        if((_p.slots||[]).length<3 && !_out.some(function(u){return u.kind==='addslot';})){ var _bb=baseChoiceCards(); if(_bb.length) _out[_out.length-1]=_bb[0]; }
+        if(S.level%10===0){ var _om=orangesAvailable(); if(_om.length){ _out=_out.slice(0,4); _out.push(_om[0]); } }
+        if(_out.length) return _out;
       }
       var _hasEvoB=function(b){ return (S.player.slots||[]).some(function(s){ return s.base===b && s.evo; }); };
       var pool=UPGRADES.filter(function(u){ if(u.unique && S.taken && S.taken[u.id]) return false; if(u.id && S.banned && S.banned[u.id]) return false; if(u.evoOnly && !_hasEvoB(u.build)) return false; return true; }); var out=[];
       var inv=investCounts(); var _isW=function(b){ return b==='剑'||b==='符'||b==='灵'; };
-      function wt(u){ var w=UPW[u.id]||3; var b=u.build; if(_isW(b)) w*=(inv[b]>0?4:0.3); else w*=1.6; return w; }
+      var _hasDot=(S.player.slots||[]).some(function(s){return s.evo==='feijian'||s.evo==='firefu'||s.evo==='shuling';}) || (((S.player.buff&&S.player.buff.dot)||0)>0);
+      var _isCrit=((S.player.critChance||0)>=0.08)||((S.player.critMult||1.5)>1.5);
+      function wt(u){ var w=UPW[u.id]||3; var b=u.build; if(_isW(b)) w*=(inv[b]>0?4:0.3); else w*=1.6; var id=u.id; if(id==='dot_amp') w*=(_hasDot?3:0.5); else if(id==='cr_chance'||id==='cr_dmg') w*=(_isCrit?3:0.6); return w; }
       while(out.length<5 && pool.length){
         var tot=0,i; for(i=0;i<pool.length;i++) tot+=wt(pool[i]);
         var r=Math.random()*tot, acc=0, idx=0;
