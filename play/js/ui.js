@@ -1,8 +1,8 @@
 /* ui.js — 竖屏 Canvas 渲染 + 输入 + 弹窗（复用 engine + AdAdapter + StorageDriver） */
 (function () {
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image()};
-  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.bg.src='assets/bg.png';
+  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image()};
+  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
   var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
@@ -95,7 +95,8 @@
       ctx.fillStyle='#ffe066'; ctx.font='bold 12px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText((S.boss.name||'妖王')+'  '+Math.ceil(Math.max(0,S.boss.hp))+'/'+S.boss.maxHp, CONFIG.W/2, by-4); ctx.textAlign='left'; }
     if(S.bossIntro>0){ ctx.globalAlpha=Math.min(1,S.bossIntro); ctx.fillStyle='#ffe066'; ctx.font='bold 22px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('⚠ 妖王现身',CONFIG.W/2,CONFIG.H*0.38); ctx.textAlign='left'; ctx.globalAlpha=1; }
     S.projectiles.forEach(function(pr){ var ang=Math.atan2(pr.ty-pr.y,pr.tx-pr.x); ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(ang);
-      if((pr.kind==='sword'||pr.kind==='greatsword') && IMG.sword.complete && IMG.sword.naturalWidth){ var sh=(pr.kind==='greatsword'?30:20); var sw=sh*IMG.sword.naturalWidth/IMG.sword.naturalHeight; ctx.drawImage(IMG.sword,-sw/2,-sh/2,sw,sh); }
+      var _M=(pr.kind==='greatsword')?IMG.jujian:IMG.sword;
+      if((pr.kind==='sword'||pr.kind==='greatsword') && _M.complete && _M.naturalWidth){ var sh=(pr.kind==='greatsword'?38:20); var sw=sh*_M.naturalWidth/_M.naturalHeight; ctx.drawImage(_M,-sw/2,-sh/2,sw,sh); }
       else { var L=(pr.kind==='greatsword'?22:(pr.kind==='wind'?8:15)), Th=(pr.kind==='greatsword'?6:3);
         ctx.fillStyle=(pr.kind==='wind'?'#bff0ff':(pr.kind==='greatsword'?'#e8eef6':'#cfe0f0'));
         ctx.fillRect(-L,-Th/2,L+6,Th); ctx.beginPath(); ctx.moveTo(L-3,-Th); ctx.lineTo(L+7,0); ctx.lineTo(L-3,Th); ctx.closePath(); ctx.fill(); }
@@ -108,7 +109,7 @@
     S.enemies.forEach(function(e){ var big=(e.type==='boss'?1.9:(e.type==='elite'?2.2:2.6)); var h=(e.r||14)*big; ctx.beginPath(); ctx.fillStyle=halo[e.type]||'rgba(255,120,120,0.3)'; ctx.arc(e.x,e.y,h,0,7); ctx.fill();
       var img=(e.type==='boss')?IMG.boss:((e.type==='tree')?IMG.tree:((e.type==='spirit'||e.type==='archer')?IMG.spirit:IMG.wolf)); var hs=(e.r||14)*((e.type==='boss')?5.2:((e.type==='elite')?3.8:3.4)); drawSpr(img,e.x,e.y,hs,C.enemy,e.r); });
     // 协战灵兽
-    (S.companions||[]).forEach(function(c){ ctx.beginPath(); ctx.fillStyle='rgba(180,150,255,0.25)'; ctx.arc(c.x,c.y,15,0,7); ctx.fill(); var im=(c.type==='beast')?IMG.wolf:((c.type==='tree')?IMG.tree:IMG.spirit); drawSpr(im,c.x,c.y,34,'#b08cff',10); });
+    (S.companions||[]).forEach(function(c){ ctx.beginPath(); ctx.fillStyle='rgba(180,150,255,0.25)'; ctx.arc(c.x,c.y,15,0,7); ctx.fill(); var im=(c.type==='beast')?IMG.beast:((c.type==='tree')?IMG.shuling:((c.type==='artifact')?IMG.qiling:IMG.spirit)); drawSpr(im,c.x,c.y,40,'#b08cff',10); });
     if(S.player) drawSpr(IMG.player,S.player.x,S.player.y,64,C.player,S.player.r);
     if (S.player){
       ctx.font='bold 12px "Courier New",monospace'; ctx.textBaseline='alphabetic';
