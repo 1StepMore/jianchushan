@@ -65,13 +65,14 @@
     function bossSkill(e,pp){ e.skillN=(e.skillN||0)+1; var k=e.skillN%3;
       if(k===1){ var an=Math.atan2(pp.y-e.y,pp.x-e.x); S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*250,vy:Math.sin(an)*250,dmg:e.dmg*1.6,life:3.2}); S.beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(an)*300,y2:e.y+Math.sin(an)*300,life:0.35,kind:'thunder'}); }
       else if(k===2){ if(S.enemies.length<14){ for(var i=0;i<3;i++){ spawnEnemy(80, 1); } } }
-      else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<200){ aoe(e.x,e.y,130,e.dmg*2.2); } S.beams.push({x:e.x,y:e.y,r:130,life:0.45,kind:'earth'}); } }
+      else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<210){ hurtPlayer(e.dmg*2.0); } S.beams.push({x:e.x,y:e.y,r:130,life:0.5,kind:'earth'}); } }
     function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins; bankBase(); }
     function spawnElite(DPS){ var p=edgePos(); var _coeff=(cfg.EHP_DPS||0.05)+((cfg.STAGE||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var base=cfg.EHP0+_coeff*(DPS||10); var st=enemyStats('elite', base);
-      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0 }); }
+      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0,slamCd:2.5 }); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
     function applyStatus(e,st){ if(!e||!st) return; if(st.burn){ e.burn=Math.max(e.burn||0,st.burn); e.burnDps=Math.max(e.burnDps||0,st.burnDps||5); } if(st.slow){ e.slow=Math.max(e.slow||0,st.slow); } if(st.stun){ e.stun=Math.max(e.stun||0,st.stun); } }
     function aoe(X,Y,R,dmg,status,TS,TE){ var m=calcMult(TS!=null?TS:curSys, TE!=null?TE:curElem); for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; if(Math.hypot(en.x-X,en.y-Y)<=R+en.r){ en.hp-=dmg*m; if(status) applyStatus(en,status); if(en.hp<=0) killEnemy(en); } } }
+    function hurtPlayer(dmg){ var p=S.player; if(!p) return; p.hp-=dmg*(1-(p.dmgReduce||0)); p.flashT=0.15; }
     function hasComp(t){ for(var i=0;i<S.companions.length;i++) if(S.companions[i].type===t) return true; return false; }
     function addComp(t){ S.companions.push({type:t, angle:Math.random()*6.28, cd:0}); }
     var LINGMAP={shouling:'beast', shuling:'tree', qiling:'artifact'};
@@ -171,6 +172,7 @@
         if(e.type==='boss'){ var spd2=e.speed; e.x+=ex/d*spd2*dt; e.y+=ey/d*spd2*dt; if(e.hp/e.maxHp<0.5) e.phase=2; e.skillCd=(e.skillCd||0)-dt; if(e.skillCd<=0){ e.skillCd=(e.phase===2?2.0:3.2); bossSkill(e,p); } }
         else if(e.stun>0){ e.stun-=dt; }
         else if(e.type==='archer'){ if(d>200){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } else if(d<150){ e.x-=ex/d*spd*0.7*dt; e.y-=ey/d*spd*0.7*dt; } e.shootCd=(e.shootCd||0)-dt; if(e.shootCd<=0 && d<270){ e.shootCd=1.3; var tn=d||1; S.eproj.push({x:e.x,y:e.y,vx:ex/tn*180,vy:ey/tn*180,dmg:e.dmg,life:2.2}); } }
+        else if(e.type==='elite'){ if(d>e.r+p.r+4){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } e.slamCd=(e.slamCd||2.5)-dt; if(e.slamCd<=0 && d<175){ e.slamCd=3.4; hurtPlayer(e.dmg*1.6); S.beams.push({x:e.x,y:e.y,r:120,life:0.4,kind:'earth'}); } }
         else { e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; }
         if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); p.flashT=0.15; if(p.reflect){ e.hp-=e.dmg*dt*2*p.reflect*3; if(e.hp<=0){ killEnemy(e); i--; } } } }
       // 轻量分离：敌人重叠时互相推开(防穿模堆叠)
