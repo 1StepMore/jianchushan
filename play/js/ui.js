@@ -172,6 +172,7 @@
       var baseH=42*((S.player&&S.player.compSize)||1);
       var scale=isPet?0.72:(isBeast?1.24:1.0);
       var ring=isPet?'#5fd0ff':(isBeast?'#ff8a3c':(c.type==='tree'?'#8affc1':'#b06bff'));
+      if(c.type==='tree'){ var _tp=0.14+0.05*Math.sin((S.time||0)*4); ctx.save(); ctx.globalAlpha=_tp; ctx.fillStyle='#7CFC00'; ctx.beginPath(); ctx.arc(c.x,c.y,82,0,7); ctx.fill(); ctx.globalAlpha=0.6; ctx.strokeStyle='#8affc1'; ctx.setLineDash([6,6]); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(c.x,c.y,82,0,7); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
       ctx.save(); ctx.globalAlpha=0.55; ctx.strokeStyle=ring; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(c.x,c.y+baseH*0.42,baseH*0.34,baseH*0.16,0,0,7); ctx.stroke(); ctx.restore();
       if(isBeast){ ctx.save(); ctx.globalAlpha=0.30; ctx.fillStyle='#ff8a3c'; ctx.beginPath(); ctx.arc(c.x,c.y,baseH*0.58,0,7); ctx.fill(); ctx.restore(); }
       drawSpr(im,c.x,c.y,baseH*scale,ring,10);
