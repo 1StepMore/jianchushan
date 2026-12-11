@@ -133,6 +133,13 @@
     <button id="codexDetailClose" class="btn alt">← 回图鉴</button>
   </div>
 </div></div>
+<script>
+(function(){
+  function showErr(msg){ try{ var d=document.getElementById('errBox'); if(!d){ d=document.createElement('div'); d.id='errBox'; d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(10,14,20,.95);color:#ffb3b3;font:13px/1.6 "Courier New",monospace;padding:18px;white-space:pre-wrap;cursor:pointer'; d.onclick=function(){ location.reload(); }; document.body.appendChild(d);} d.textContent='⚠ 运行出错（点击重载）\n\n'+msg; }catch(_){} }
+  window.addEventListener('error', function(e){ showErr((e.message||'')+'\n'+(e.filename||'')+':'+(e.lineno||'')); }, true);
+  window.addEventListener('unhandledrejection', function(e){ showErr('Promise 未捕获：'+((e.reason&&(e.reason.stack||e.reason.message))||e.reason)); });
+})();
+</script>
 <script src="js/config.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/adadapter.js"></script>
