@@ -50,6 +50,7 @@
 <body>
 <div id="wrap"><div id="stage">
   <canvas id="cv" width="390" height="844"></canvas>
+  <button id="pauseBtn" aria-label="暂停" style="position:absolute;top:8px;right:8px;z-index:6;width:34px;height:34px;border-radius:8px;border:2px solid #0a0e14;background:#1b2733;color:#cfe0f0;font-size:15px;box-shadow:2px 2px 0 #0a0e14;cursor:pointer">⏸</button>
 
   <div id="menu" class="overlay show">
     <h2>出山</h2>
@@ -71,6 +72,7 @@
 
   <div id="dead" class="overlay">
     <h2>道消身陨</h2>
+    <div id="deadStats" class="muted" style="font-size:12px;line-height:1.7"></div>
     <div class="muted">本局灵力 <b id="deadCoins">0</b></div>
     <button id="revive" class="btn">看广告复活（半血）</button>
     <button id="giveup" class="btn alt">结算</button>
@@ -78,9 +80,32 @@
 
   <div id="settle" class="overlay">
     <h2>结算</h2>
+    <div id="settleStats" class="muted" style="font-size:12px;line-height:1.7"></div>
     <div class="muted">获得灵力 <b id="settleCoins">0</b></div>
     <button id="double" class="btn">看广告双倍</button>
     <button id="again" class="btn alt">重开</button>
+  </div>
+
+  <div id="pause" class="overlay">
+    <h2>暂停</h2>
+    <div id="pauseStats" class="muted" style="font-size:12px;line-height:1.7"></div>
+    <button id="resume" class="btn">继续</button>
+    <button id="sfxToggle" class="btn alt">音效：开</button>
+    <button id="shakeToggle" class="btn alt">震动：开</button>
+    <button id="restart" class="btn alt">重开本局</button>
+    <button id="toMenu" class="btn alt">回主菜单</button>
+  </div>
+
+  <div id="tut" class="overlay">
+    <h2>出山 · 新手引导</h2>
+    <div class="muted" style="font-size:13px;line-height:1.95;text-align:left;max-width:88%">
+      ① 拖动屏幕 / WASD 移动，角色<b>自动攻击</b>最近的妖物<br>
+      ② 吃绿色菱形<b>经验</b>升级，每级三选一词条<br>
+      ③ 5 级补第二把武器 / 进化，10 级必出<b>橙色词条</b><br>
+      ④ 金币 💰 可在升级页换"多选1张"，血包 ❤ 回血<br>
+      ⑤ 共两关 Boss；血量低于 30% 屏幕泛红警示
+    </div>
+    <button id="tutStart" class="btn">开始</button>
   </div>
 
   <div id="codex" class="overlay">

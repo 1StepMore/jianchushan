@@ -43,14 +43,17 @@
     if (pointer && p) { if(pointer.x>p.x+8)inp.right=1; if(pointer.x<p.x-8)inp.left=1; if(pointer.y>p.y+8)inp.down=1; if(pointer.y<p.y-8)inp.up=1; }
     return inp;
   }
-  function show(id){ ['menu','levelup','dead','settle'].forEach(function(k){ $(k).classList.toggle('show', k===id); }); }
+  function show(id){ ['menu','levelup','dead','settle','pause','tut'].forEach(function(k){ $(k).classList.toggle('show', k===id); }); }
   var lastLevelupState = null, prevState=null;
+  function statsHtml(){ var S=eng.S; var t=Math.floor(S.time||0); return '⏱ '+(Math.floor(t/60))+':'+('0'+(t%60)).slice(-2)+' · ☠ '+(S.kills||0)+' · Lv'+(S.level||1)+' · 第'+(S.stage||1)+'关<br>攻击 '+(Math.round((S.player&&S.player.atk)||0))+' · 本局金币 💰'+(S.runCoins||0); }
   function syncUI(){
     var st = eng.state;
     if (st==='menu') show('menu');
-    else if (st==='dead'){ $('deadCoins').textContent = eng.S.baseCoins; show('dead'); }
-    else if (st==='settle'){ var _h=$('settle').querySelector('h2'); if(_h) _h.textContent='本局结算'; $('settleCoins').textContent = eng.S.coins; renderTalents(); show('settle'); }
-    else if (st==='victory'){ var _h2=$('settle').querySelector('h2'); if(_h2) _h2.textContent='通关胜利！'; $('settleCoins').textContent = eng.S.coins; renderTalents(); show('settle'); }
+    else if (st==='dead'){ $('deadCoins').textContent = eng.S.baseCoins; var _ds=$('deadStats'); if(_ds)_ds.innerHTML=statsHtml(); show('dead'); }
+    else if (st==='settle'){ var _h=$('settle').querySelector('h2'); if(_h) _h.textContent='本局结算'; $('settleCoins').textContent = eng.S.coins; var _ss=$('settleStats'); if(_ss)_ss.innerHTML=statsHtml(); renderTalents(); show('settle'); }
+    else if (st==='victory'){ var _h2=$('settle').querySelector('h2'); if(_h2) _h2.textContent='通关胜利！'; $('settleCoins').textContent = eng.S.coins; var _s2=$('settleStats'); if(_s2)_s2.innerHTML=statsHtml(); renderTalents(); show('settle'); }
+    else if (st==='paused'){ var _ps=$('pauseStats'); if(_ps)_ps.innerHTML=statsHtml(); show('pause'); }
+    else if (st==='tut'){ show('tut'); }
     else if (st==='levelup'){ if(lastLevelupState!=='levelup'){ renderCards(); sfxLevel(); } show('levelup'); }
     else show(null);
     if(st==='dead' && prevState!=='dead') sfxDie();
@@ -82,7 +85,14 @@
     if(!_isWeap && eng.S.pending.length>1){ var rb=document.createElement('button'); rb.className='card'; rb.style.cssText='border-color:#b06bff;color:#b06bff;box-shadow:0 0 0 2px #b06bff,4px 4px 0 #0a0e14'; rb.textContent='🎲 重roll 换一批'; rb.onclick=function(){ eng.rerollLevel(); renderCards(); }; box.appendChild(rb); }
   }
   var _baseSel={baseSword:'剑',baseFu:'符',baseLing:'灵'};
-  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); eng.startRun(_baseSel[id]); syncUI(); }; });
+  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); window.__lastBase=_baseSel[id]; eng.startRun(_baseSel[id]); if(localStorage.getItem('xxl_tut')!=='1'){ eng.S.state='tut'; } syncUI(); }; });
+  var _tutS=$('tutStart'); if(_tutS) _tutS.onclick=function(){ localStorage.setItem('xxl_tut','1'); eng.S.state='playing'; syncUI(); };
+  var _pb=$('pauseBtn'); if(_pb) _pb.onclick=function(){ if(eng.S.state==='playing'){ eng.S.state='paused'; syncUI(); } };
+  var _rs=$('resume'); if(_rs) _rs.onclick=function(){ eng.S.state='playing'; syncUI(); };
+  var _rt=$('restart'); if(_rt) _rt.onclick=function(){ eng.startRun(window.__lastBase||'剑'); syncUI(); };
+  var _tm=$('toMenu'); if(_tm) _tm.onclick=function(){ eng.S.state='menu'; syncUI(); };
+  var _sf=$('sfxToggle'); if(_sf){ _sf.textContent='音效：'+(muted?'关':'开'); _sf.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); _sf.textContent='音效：'+(muted?'关':'开'); }; }
+  var _shk=$('shakeToggle'); if(_shk){ var _so=localStorage.getItem('xxl_shake')!=='0'; _shk.textContent='震动：'+(_so?'开':'关'); _shk.onclick=function(){ var on=localStorage.getItem('xxl_shake')!=='0'; on=!on; localStorage.setItem('xxl_shake',on?'1':'0'); _shk.textContent='震动：'+(on?'开':'关'); }; }
   if($('start')) $('start').onclick=function(){ unlockAudio(); eng.startRun('剑'); syncUI(); };
   $('revive').onclick=function(){ eng.requestRevive(function(){ /* 广告失败留在 dead */ syncUI(); }); };
   $('giveup').onclick=function(){ if(eng.finishRun) eng.finishRun(); else eng.S.state='settle'; syncUI(); };
@@ -162,7 +172,7 @@
       ctx.fillStyle='#000'; ctx.fillRect(bx-2,by-2,bw+4,16); ctx.fillStyle='#3a0e0e'; ctx.fillRect(bx,by,bw,12); ctx.fillStyle='#ff4d4d'; ctx.fillRect(bx,by,bw*hpr,12); ctx.strokeStyle='#ffe066'; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,12);
       ctx.fillStyle='#ffe066'; ctx.font='bold 12px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText((S.boss.name||'妖王')+'  '+Math.ceil(Math.max(0,S.boss.hp))+'/'+S.boss.maxHp, CONFIG.W/2, by-4); ctx.textAlign='left'; }
     if(S.bossIntro>0){ ctx.globalAlpha=Math.min(1,S.bossIntro); ctx.fillStyle='#ffe066'; ctx.font='bold 22px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('⚠ 妖王现身',CONFIG.W/2,CONFIG.H*0.38); ctx.textAlign='left'; ctx.globalAlpha=1;    }
-    ctx.save(); if(S.shake>0.2) ctx.translate((Math.random()*2-1)*S.shake,(Math.random()*2-1)*S.shake);
+    ctx.save(); var _sk=(localStorage.getItem('xxl_shake')==='0')?0:(S.shake||0); if(_sk>0.2) ctx.translate((Math.random()*2-1)*_sk,(Math.random()*2-1)*_sk);
     var _patk=(S.player&&S.player.atk)||10; var _sca=1+Math.min(0.6,Math.max(0,(_patk-10)/60)*0.6);
     S.projectiles.forEach(function(pr){ var ang=Math.atan2(pr.ty-pr.y,pr.tx-pr.x); ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(ang);
       var _M=(pr.kind==='greatsword')?IMG.jujian:IMG.sword;
