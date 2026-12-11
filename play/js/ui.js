@@ -4,6 +4,26 @@
   var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image()};
   IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.bg.src='assets/bg.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
+  // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
+  var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
+  function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } } return AC; }
+  function beep(f,d,type,vol){ if(muted) return; var a=ac(); if(!a) return; var o=a.createOscillator(),g=a.createGain(); o.type=type||'square'; o.frequency.value=f; var t=a.currentTime; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(vol||0.05,t); g.gain.exponentialRampToValueAtTime(0.0008,t+d); o.start(t); o.stop(t+d+0.02); }
+  function sfxHit(){ beep(260+Math.random()*90,0.05,'square',0.035); }
+  function sfxLevel(){ beep(520,0.12,'triangle',0.08); setTimeout(function(){beep(720,0.14,'triangle',0.08);},90); }
+  function sfxBoss(){ beep(90,0.5,'sawtooth',0.12); setTimeout(function(){beep(66,0.6,'sawtooth',0.12);},130); }
+  function sfxWin(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){ beep(f,0.2,'triangle',0.09); }, i*140); }); }
+  function sfxDie(){ [400,300,200].forEach(function(f,i){ setTimeout(function(){ beep(f,0.22,'sawtooth',0.08); }, i*160); }); }
+  function startBGM(){ if(bgmTimer||muted) return; var notes=[220,262,294,262,220,196,262,294], i=0; bgmTimer=setInterval(function(){ if(!muted) beep(notes[i%notes.length],0.42,'triangle',0.028); i++; },480); }
+  function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
+  function unlockAudio(){ var a=ac(); if(a&&a.state==='suspended') a.resume(); startBGM(); }
+  var muteBtn=document.createElement('button'); muteBtn.id='muteBtn'; muteBtn.textContent=(muted?'🔇':'🔊'); muteBtn.style.cssText='position:fixed;top:8px;right:8px;z-index:50;width:34px;height:34px;border-radius:0;border:2px solid #0a0e14;background:#1c2636;color:#ffe066;font-size:15px;cursor:pointer'; document.body.appendChild(muteBtn);
+  muteBtn.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); muteBtn.textContent=(muted?'🔇':'🔊'); if(muted) stopBGM(); else { unlockAudio(); } };
+  var _TAL={hp:'生命 +20',atk:'攻击 +3',spd:'移速 +8%',fire:'攻速 +5%'};
+  function renderTalents(){ var box=document.getElementById('talentPanel'); if(!box){ box=document.createElement('div'); box.id='talentPanel'; box.style.cssText='margin:12px auto 0;max-width:320px;text-align:left'; var set=document.getElementById('settle'); if(set) set.appendChild(box); }
+    var pts=(eng.S.meta&&eng.S.meta.pts)||0, tal=(eng.S.meta&&eng.S.meta.talents)||{};
+    var html='<div style="color:#ffe066;font:bold 13px \'Courier New\',monospace;margin-bottom:6px">境界点: '+pts+'（点 + 加天赋，下局生效）</div>';
+    Object.keys(_TAL).forEach(function(k){ var lv=tal[k]||0; html+='<div style="display:flex;justify-content:space-between;align-items:center;font:13px \'Courier New\',monospace;color:#cfe0f0;margin:3px 0"><span>'+_TAL[k]+' (Lv'+lv+')</span><button data-t="'+k+'" class="talplus" style="border:2px solid #0a0e14;background:'+(pts>0?'#8affc1':'#33424f')+';color:#04121c;font-weight:700;padding:2px 12px;cursor:pointer">+</button></div>'; });
+    box.innerHTML=html; Array.prototype.forEach.call(box.querySelectorAll('.talplus'), function(b){ b.onclick=function(){ eng.spendTalent(b.getAttribute('data-t')); renderTalents(); }; }); }
   var keys = {}, pointer = null;
   function $(id){ return document.getElementById(id); }
   addEventListener('keydown', function(e){ keys[e.key]=1; });
@@ -24,16 +44,18 @@
     return inp;
   }
   function show(id){ ['menu','levelup','dead','settle'].forEach(function(k){ $(k).classList.toggle('show', k===id); }); }
-  var lastLevelupState = null;
+  var lastLevelupState = null, prevState=null;
   function syncUI(){
     var st = eng.state;
     if (st==='menu') show('menu');
     else if (st==='dead'){ $('deadCoins').textContent = eng.S.baseCoins; show('dead'); }
-    else if (st==='settle'){ var _h=$('settle').querySelector('h2'); if(_h) _h.textContent='本局结算'; $('settleCoins').textContent = eng.S.coins; show('settle'); }
-    else if (st==='victory'){ var _h2=$('settle').querySelector('h2'); if(_h2) _h2.textContent='通关胜利！'; $('settleCoins').textContent = eng.S.coins; show('settle'); }
-    else if (st==='levelup'){ if(lastLevelupState!=='levelup'){ renderCards(); } show('levelup'); }
+    else if (st==='settle'){ var _h=$('settle').querySelector('h2'); if(_h) _h.textContent='本局结算'; $('settleCoins').textContent = eng.S.coins; renderTalents(); show('settle'); }
+    else if (st==='victory'){ var _h2=$('settle').querySelector('h2'); if(_h2) _h2.textContent='通关胜利！'; $('settleCoins').textContent = eng.S.coins; renderTalents(); show('settle'); }
+    else if (st==='levelup'){ if(lastLevelupState!=='levelup'){ renderCards(); sfxLevel(); } show('levelup'); }
     else show(null);
-    lastLevelupState = st;
+    if(st==='dead' && prevState!=='dead') sfxDie();
+    if(st==='victory' && prevState!=='victory') sfxWin();
+    lastLevelupState = st; prevState = st;
   }
   var picksNeeded=1, lastRenderLv=-1, adUsed=false;
   function renderCards(){
@@ -50,8 +72,8 @@
     }
   }
   var _baseSel={baseSword:'剑',baseFu:'符',baseLing:'灵'};
-  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ eng.startRun(_baseSel[id]); syncUI(); }; });
-  if($('start')) $('start').onclick=function(){ eng.startRun('剑'); syncUI(); };
+  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); eng.startRun(_baseSel[id]); syncUI(); }; });
+  if($('start')) $('start').onclick=function(){ unlockAudio(); eng.startRun('剑'); syncUI(); };
   $('revive').onclick=function(){ eng.requestRevive(function(){ /* 广告失败留在 dead */ syncUI(); }); };
   $('giveup').onclick=function(){ eng.S.state='settle'; syncUI(); };
   $('double').onclick=function(){ eng.requestDouble(); };
@@ -101,7 +123,11 @@
     }
   }
   var last=performance.now();
-  function frame(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; eng.tick(dt,input()); render(); syncUI(); requestAnimationFrame(frame); }
+  var _prevBossIntro=0,_lastKills=0,_lastHit=0;
+  function frame(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; eng.tick(dt,input()); render(); syncUI();
+    var S=eng.S; if((S.bossIntro||0)>0 && _prevBossIntro<=0) sfxBoss(); _prevBossIntro=S.bossIntro||0;
+    if(S.kills>_lastKills){ if(now-_lastHit>80){ sfxHit(); _lastHit=now; } _lastKills=S.kills; }
+    requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
   window.__eng=eng; window.__st=function(){return eng.state;};
 })();

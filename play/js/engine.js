@@ -36,12 +36,12 @@
     var S = { state:'menu', player:null, enemies:[], projectiles:[], companions:[], eproj:[], orbs:[], zones:[], beams:[], taken:{}, lastElite:0, boss:null, bossIntro:0,
       time:0, kills:0, exp:0, level:1, pending:[], spawnAcc:0, fireAcc:0, coins:0, baseCoins:0,
       reviveUsed:false, doubled:false, bossSpawned:false,
-      meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0} } };
-    try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = JSON.parse(raw); } catch(e){}
+      meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0,spd:0,fire:0} } };
+    try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = JSON.parse(raw); } catch(e){} S.meta.talents=S.meta.talents||{hp:0,atk:0,spd:0,fire:0}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]==null) S.meta.talents[k]=0; }); if(S.meta.pts==null)S.meta.pts=0;
     function resetPlayer() {
       var maxHp = (cfg.MAXHP0||100) + (S.meta.talents.hp||0)*20;
-      var atk = 10 + (S.meta.talents.atk||0)*3;
-      S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0, homing:false, reflect:0, atkSpd:1, swordSpd:1, slots:[], buff:{all:0,phys:0,magic:0,sword:0,talisman:0,spirit:0,fire:0,water:0,wind:0,earth:0,thunder:0} };
+      var atk = 10 + (S.meta.talents.atk||0)*3; var _spdMul=1+(S.meta.talents.spd||0)*0.08; var _fireMul=1+(S.meta.talents.fire||0)*0.05;
+      S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED*_spdMul, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0, homing:false, reflect:0, atkSpd:_fireMul, swordSpd:1, slots:[], buff:{all:0,phys:0,magic:0,sword:0,talisman:0,spirit:0,fire:0,water:0,wind:0,earth:0,thunder:0} };
       S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.boss=null; S.bossIntro=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
       S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false;
     }
@@ -60,7 +60,8 @@
       if(k===1){ var an=Math.atan2(pp.y-e.y,pp.x-e.x); S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*250,vy:Math.sin(an)*250,dmg:e.dmg*1.6,life:3.2}); S.beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(an)*300,y2:e.y+Math.sin(an)*300,life:0.35,kind:'thunder'}); }
       else if(k===2){ for(var i=0;i<3;i++){ spawnEnemy(e.hp/8, 1); } }
       else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<200){ aoe(e.x,e.y,130,e.dmg*2.2); } S.beams.push({x:e.x,y:e.y,r:130,life:0.45,kind:'earth'}); } }
-    function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins; }
+    function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins;
+      S.meta.totalExp=(S.meta.totalExp||0)+S.coins; var _lv=Math.floor(S.meta.totalExp/100); S.meta.pts=(S.meta.pts||0)+Math.max(0,_lv-(S.meta.level||0)); S.meta.level=_lv; persist(); }
     function spawnElite(DPS){ var p=edgePos(); var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('elite', base);
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0 }); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
@@ -194,9 +195,10 @@
     function requestDouble(){ adShow('double',function(){ if(!S.doubled){S.doubled=true;S.coins*=2;} finishRun(); }, function(){ finishRun(); }); }
     function finishRun(){ S.meta.totalExp+=S.coins; var lv=Math.floor(S.meta.totalExp/100); S.meta.pts+=Math.max(0,lv-S.meta.level); S.meta.level=lv; persist(); S.state='settle'; }
     function persist(){ try{ store.storage.setItem('xxl_meta', JSON.stringify(S.meta)); }catch(e){} }
+    function spendTalent(key){ if(!S.meta.talents) return false; if((S.meta.pts||0)<=0) return false; if(['hp','atk','spd','fire'].indexOf(key)<0) return false; S.meta.talents[key]=(S.meta.talents[key]||0)+1; S.meta.pts--; persist(); return true; }
     function restart(){ persist(); S.state='menu'; }
     return { S:S, get state(){return S.state;}, startRun:startRun, tick:tick, chooseUpgrade:chooseUpgrade, applyUpgrade:applyUpgrade, endLevel:endLevel,
-      requestRevive:requestRevive, requestDouble:requestDouble, finishRun:finishRun, restart:restart, expNeed:expNeed, _onDeath:onDeath };
+      requestRevive:requestRevive, requestDouble:requestDouble, finishRun:finishRun, restart:restart, expNeed:expNeed, spendTalent:spendTalent, _onDeath:onDeath };
   }
   root.createEngine = createEngine;
 })(typeof window!=='undefined'?window:globalThis);
