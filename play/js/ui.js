@@ -1,8 +1,8 @@
 /* ui.js — 竖屏 Canvas 渲染 + 输入 + 弹窗（复用 engine + AdAdapter + StorageDriver） */
 (function () {
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image()};
-  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png';
+  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image()};
+  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice.png'; IMG.fx_fire.src='assets/fx_fire.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
   var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
@@ -177,6 +177,10 @@
       if(_atk){ ctx.save(); ctx.globalAlpha=0.5; ctx.strokeStyle='#ff8a5a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x,e.y,e.r+8,_a-0.6,_a+0.6); ctx.stroke(); ctx.restore(); }
       drawEnemyStatus(e);
     });
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    (S.zones||[]).forEach(function(z){ if(z.kind==='fire' && IMG.fx_fire.complete && IMG.fx_fire.naturalWidth){ var _fs=z.r*2.6; ctx.globalAlpha=0.8; ctx.drawImage(IMG.fx_fire, z.x-_fs/2, z.y-_fs/2, _fs, _fs); } });
+    (S.beams||[]).forEach(function(b){ if(b.kind==='ice' && IMG.fx_ice.complete && IMG.fx_ice.naturalWidth){ var _is=b.r*2.3; ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*2.2)); ctx.drawImage(IMG.fx_ice, b.x-_is/2, b.y-_is/2, _is, _is); } });
+    ctx.globalAlpha=1; ctx.restore();
     (S.beams||[]).forEach(function(b){ if(b.kind==='knock'){ ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,b.life*6)); ctx.strokeStyle='#ffffff'; ctx.shadowColor='#ffffff'; ctx.shadowBlur=4; ctx.lineWidth=2.5; ctx.beginPath(); for(var _kk=0;_kk<7;_kk++){ var _ka=_kk/7*Math.PI*2; ctx.moveTo(b.x,b.y); ctx.lineTo(b.x+Math.cos(_ka)*b.r,b.y+Math.sin(_ka)*b.r); } ctx.stroke(); ctx.shadowBlur=0; ctx.restore(); } });
     // 协战灵仆：按类型差异化(基础灵小/兽灵大橙环/树灵绿/器灵紫) + 友方地环(与小怪区分)
     (S.companions||[]).forEach(function(c){
