@@ -93,6 +93,7 @@
   var _tm=$('toMenu'); if(_tm) _tm.onclick=function(){ eng.S.state='menu'; syncUI(); };
   var _sf=$('sfxToggle'); if(_sf){ _sf.textContent='音效：'+(muted?'关':'开'); _sf.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); _sf.textContent='音效：'+(muted?'关':'开'); }; }
   var _shk=$('shakeToggle'); if(_shk){ var _so=localStorage.getItem('xxl_shake')!=='0'; _shk.textContent='震动：'+(_so?'开':'关'); _shk.onclick=function(){ var on=localStorage.getItem('xxl_shake')!=='0'; on=!on; localStorage.setItem('xxl_shake',on?'1':'0'); _shk.textContent='震动：'+(on?'开':'关'); }; }
+  var _cbT=$('cbToggle'); if(_cbT){ var _cbo=localStorage.getItem('xxl_cb')==='1'; _cbT.textContent='色盲模式：'+(_cbo?'开':'关'); _cbT.onclick=function(){ var on=localStorage.getItem('xxl_cb')==='1'; on=!on; localStorage.setItem('xxl_cb',on?'1':'0'); _cbT.textContent='色盲模式：'+(on?'开':'关'); }; }
   var _db=$('dashBtn'); if(_db) _db.onclick=function(){ eng.dash(); };
   var _diffActive=localStorage.getItem('xxl_diff')||'normal'; var _char='swordsman';
   function paintDiff(){ var a=$('diffNormal'),b=$('diffHard'); if(a&&b){ a.style.opacity=(_diffActive==='normal'?'1':'0.55'); b.style.opacity=(_diffActive==='hard'?'1':'0.55'); } }
@@ -229,7 +230,7 @@
     (S.projectiles||[]).forEach(function(pr){ if(pr.kind==='wind' && IMG.fx_wind.complete && IMG.fx_wind.naturalWidth){ var _ws=42; ctx.globalAlpha=0.95; ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(Math.atan2(pr.ty-pr.y,pr.tx-pr.x)); ctx.drawImage(IMG.fx_wind,-_ws/2,-_ws/2,_ws,_ws); ctx.restore(); } });
     ctx.globalAlpha=1; ctx.restore();
     (S.projectiles||[]).forEach(function(pr){ if(pr.kind==='talisman' && IMG.fx_talisman.complete && IMG.fx_talisman.naturalWidth){ var _ts=32; ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(Math.atan2(pr.ty-pr.y,pr.tx-pr.x)); ctx.globalAlpha=0.96; ctx.drawImage(IMG.fx_talisman,-_ts/2,-_ts/2,_ts,_ts); ctx.restore(); } });
-    (S.dmgs||[]).forEach(function(d){ var _a=Math.max(0,Math.min(1,d.life*1.6)); ctx.save(); ctx.globalAlpha=_a; ctx.textAlign='center'; ctx.font=(d.crit?'bold 15px':'bold 12px')+' "Courier New",monospace'; ctx.fillStyle='#000'; ctx.fillText(d.v,d.x+1,d.y+1); ctx.fillStyle=d.crit?'#ffd24a':'#ffffff'; ctx.fillText(d.v,d.x,d.y); ctx.restore(); });
+    (S.dmgs||[]).forEach(function(d){ var _a=Math.max(0,Math.min(1,d.life*1.6)); ctx.save(); ctx.globalAlpha=_a; ctx.textAlign='center'; ctx.font=(d.crit?'bold 15px':'bold 12px')+' "Courier New",monospace'; ctx.fillStyle='#000'; ctx.fillText(d.v,d.x+1,d.y+1); ctx.fillStyle=d.crit?((localStorage.getItem('xxl_cb')==='1')?'#7fd0ff':'#ffd24a'):'#ffffff'; ctx.fillText(d.v,d.x,d.y); ctx.restore(); });
     (S.beams||[]).forEach(function(b){ if(b.kind==='knock'){ ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,b.life*6)); ctx.strokeStyle='#ffffff'; ctx.shadowColor='#ffffff'; ctx.shadowBlur=4; ctx.lineWidth=2.5; ctx.beginPath(); for(var _kk=0;_kk<7;_kk++){ var _ka=_kk/7*Math.PI*2; ctx.moveTo(b.x,b.y); ctx.lineTo(b.x+Math.cos(_ka)*b.r,b.y+Math.sin(_ka)*b.r); } ctx.stroke(); ctx.shadowBlur=0; ctx.restore(); } });
     // 协战灵仆：按类型差异化(基础灵小/兽灵大橙环/树灵绿/器灵紫) + 友方地环(与小怪区分)
     (S.companions||[]).forEach(function(c){
@@ -275,7 +276,7 @@
       ptxt('EXP '+Math.floor(S.exp)+'/'+need, 8, ey+19, '#ffe066');
       ptxt('💰 '+(S.runCoins||0), CONFIG.W-64, ey+19, '#ffd24a');
     }
-    if(S.player){ var _hr=(S.player.hp/S.player.maxHp); if(_hr<0.3){ ctx.save(); ctx.globalAlpha=(0.14+0.12*Math.sin(performance.now()/180))*(1-_hr/0.3); ctx.fillStyle='#ff2a2a'; var _vb=14; ctx.fillRect(0,0,CONFIG.W,_vb); ctx.fillRect(0,CONFIG.H-_vb,CONFIG.W,_vb); ctx.fillRect(0,0,_vb,CONFIG.H); ctx.fillRect(CONFIG.W-_vb,0,_vb,CONFIG.H); ctx.restore(); } }
+    if(S.player){ var _hr=(S.player.hp/S.player.maxHp); if(_hr<0.3){ ctx.save(); ctx.globalAlpha=(0.14+0.12*Math.sin(performance.now()/180))*(1-_hr/0.3); ctx.fillStyle=(localStorage.getItem('xxl_cb')==='1')?'#ff3ad0':'#ff2a2a'; var _vb=14; ctx.fillRect(0,0,CONFIG.W,_vb); ctx.fillRect(0,CONFIG.H-_vb,CONFIG.W,_vb); ctx.fillRect(0,0,_vb,CONFIG.H); ctx.fillRect(CONFIG.W-_vb,0,_vb,CONFIG.H); ctx.restore(); } }
     if(S.achToast && S.achToast.life>0){ S.achToast.life-=0.016; ctx.save(); ctx.globalAlpha=Math.min(1,S.achToast.life); ctx.fillStyle='#ffe066'; ctx.font='bold 15px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('🏆 成就解锁：'+S.achToast.n, CONFIG.W/2, 120); ctx.textAlign='left'; ctx.restore(); }
   }
   var last=performance.now();
