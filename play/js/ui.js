@@ -18,11 +18,11 @@
   function unlockAudio(){ var a=ac(); if(a&&a.state==='suspended') a.resume(); startBGM(); }
   var muteBtn=document.createElement('button'); muteBtn.id='muteBtn'; muteBtn.textContent=(muted?'🔇':'🔊'); muteBtn.style.cssText='position:fixed;top:8px;right:8px;z-index:50;width:34px;height:34px;border-radius:0;border:2px solid #0a0e14;background:#1c2636;color:#ffe066;font-size:15px;cursor:pointer'; document.body.appendChild(muteBtn);
   muteBtn.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); muteBtn.textContent=(muted?'🔇':'🔊'); if(muted) stopBGM(); else { unlockAudio(); } };
-  var _TAL={hp:'生命 +20',atk:'攻击 +3',spd:'移速 +8%',fire:'攻速 +5%'};
-  function renderTalents(){ var box=document.getElementById('talentPanel'); if(!box){ box=document.createElement('div'); box.id='talentPanel'; box.style.cssText='margin:12px auto 0;max-width:320px;text-align:left'; var set=document.getElementById('settle'); if(set) set.appendChild(box); }
-    var pts=(eng.S.meta&&eng.S.meta.pts)||0, tal=(eng.S.meta&&eng.S.meta.talents)||{};
+  function renderTalents(){ var box=document.getElementById('talentPanel'); if(!box){ box=document.createElement('div'); box.id='talentPanel'; box.style.cssText='margin:12px auto 0;max-width:340px;text-align:left'; var set=document.getElementById('settle'); if(set) set.appendChild(box); }
+    var pts=(eng.S.meta&&eng.S.meta.pts)||0; var nodes=(eng.talentNodes?eng.talentNodes():[]);
     var html='<div style="color:#ffe066;font:bold 13px \'Courier New\',monospace;margin-bottom:6px">境界点: '+pts+'（点 + 加天赋，下局生效）</div>';
-    Object.keys(_TAL).forEach(function(k){ var lv=tal[k]||0; html+='<div style="display:flex;justify-content:space-between;align-items:center;font:13px \'Courier New\',monospace;color:#cfe0f0;margin:3px 0"><span>'+_TAL[k]+' (Lv'+lv+')</span><button data-t="'+k+'" class="talplus" style="border:2px solid #0a0e14;background:'+(pts>0?'#8affc1':'#33424f')+';color:#04121c;font-weight:700;padding:2px 12px;cursor:pointer">+</button></div>'; });
+    nodes.forEach(function(n){ var can=n.ready&&pts>0; var lock=n.ready?'':' 🔒'; var col=n.ready?'#cfe0f0':'#6b7a88';
+      html+='<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font:12px \'Courier New\',monospace;color:'+col+';margin:3px 0"><span>'+n.name+' <b style="color:#ffe066">'+n.level+'/'+n.max+'</b>'+lock+'<br><span style="font-size:10px;color:#7f8d9a">'+n.desc+'</span></span><button data-t="'+n.id+'" class="talplus" '+(can?'':'disabled')+' style="border:2px solid #0a0e14;background:'+(can?'#8affc1':'#33424f')+';color:#04121c;font-weight:700;padding:2px 12px;cursor:'+(can?'pointer':'not-allowed')+'">+</button></div>'; });
     box.innerHTML=html; Array.prototype.forEach.call(box.querySelectorAll('.talplus'), function(b){ b.onclick=function(){ eng.spendTalent(b.getAttribute('data-t')); renderTalents(); }; }); }
   var keys = {}, pointer = null;
   function $(id){ return document.getElementById(id); }
@@ -65,9 +65,9 @@
     eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=RC[u.rarity]||'#e6e6e6'; b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id);
       b.onclick=function(){ var idx=eng.S.pending.indexOf(u); if(idx<0) return; eng.applyUpgrade(idx); picksNeeded--; if(picksNeeded<=0){ eng.endLevel(); picksNeeded=1; syncUI(); } else { renderCards(); } }; box.appendChild(b); if(u.id){ var bn=document.createElement('button'); bn.textContent='🚫禁'; bn.style.cssText='align-self:flex-end;margin:-6px 0 2px;background:#1a1414;color:#ff6b6b;border:1px solid #ff6b6b;border-radius:4px;font-size:11px;padding:2px 8px'; bn.onclick=function(ev){ ev.stopPropagation(); eng.banUpgrade(u.id); renderCards(); }; box.appendChild(bn); } });
     var _isWeap = eng.S.pending.some(function(u){ return u.kind==='addslot' || u.kind==='evolve'; });
-    if(picksNeeded===1 && !adUsed && eng.S.pending.length>1 && !_isWeap){
+    if(picksNeeded===1 && !adUsed && eng.S.pending.length>1 && !_isWeap && (eng.S.adShown||0)<4){
       var ad=document.createElement('button'); ad.className='card'; ad.style.cssText='border-color:#5fd0ff;color:#5fd0ff;box-shadow:0 0 0 2px #5fd0ff,4px 4px 0 #0a0e14'; ad.textContent='📺 看广告 · 多选 1 张';
-      ad.onclick=function(){ function grant(){ adUsed=true; picksNeeded=2; renderCards(); } if(window.AdAdapter&&window.AdAdapter.isReal&&window.AdAdapter.isReal()&&window.AdAdapter.showRewarded){ window.AdAdapter.showRewarded('pick2',{onReward:grant,onFail:function(){}}); } else { grant(); } };
+      ad.onclick=function(){ function grant(){ adUsed=true; picksNeeded=2; eng.S.adShown=(eng.S.adShown||0)+1; renderCards(); } if(window.AdAdapter&&window.AdAdapter.isReal&&window.AdAdapter.isReal()&&window.AdAdapter.showRewarded){ window.AdAdapter.showRewarded('pick2',{onReward:grant,onFail:function(){}}); } else { grant(); } };
       box.appendChild(ad);
     }
     if(!_isWeap && eng.S.pending.length>1){ var rb=document.createElement('button'); rb.className='card'; rb.style.cssText='border-color:#b06bff;color:#b06bff;box-shadow:0 0 0 2px #b06bff,4px 4px 0 #0a0e14'; rb.textContent='🎲 重roll 换一批'; rb.onclick=function(){ eng.rerollLevel(); renderCards(); }; box.appendChild(rb); }

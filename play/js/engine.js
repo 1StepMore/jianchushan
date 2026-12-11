@@ -54,12 +54,26 @@
       reviveUsed:false, doubled:false, bossSpawned:false,
       meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0,spd:0,fire:0} } };
     try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = JSON.parse(raw); } catch(e){} S.meta.talents=S.meta.talents||{hp:0,atk:0,spd:0,fire:0}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]==null) S.meta.talents[k]=0; }); if(S.meta.pts==null)S.meta.pts=0;
+    if(!S.meta.tree){ S.meta.tree={}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]) S.meta.tree[k]=S.meta.talents[k]; }); }
+    var TALENT_TREE=[
+      {id:'hp',name:'体魄',desc:'生命+20',req:[],max:6,effect:function(p,n){p.maxHp+=20*n;}},
+      {id:'atk',name:'锋锐',desc:'攻击+3',req:[],max:6,effect:function(p,n){p.atk+=3*n;}},
+      {id:'spd',name:'疾行',desc:'移速+8%',req:[],max:5,effect:function(p,n){p.speed*=Math.pow(1.08,n);}},
+      {id:'fire',name:'迅捷',desc:'攻速+5%',req:[],max:5,effect:function(p,n){p.atkSpd*=Math.pow(1.05,n);}},
+      {id:'vit2',name:'血契',desc:'生命+15%/级（需体魄3）',req:[{id:'hp',lv:3}],max:2,effect:function(p,n){p.maxHp=Math.floor(p.maxHp*Math.pow(1.15,n));}},
+      {id:'pow2',name:'破军',desc:'攻击+10%/级（需锋锐3）',req:[{id:'atk',lv:3}],max:2,effect:function(p,n){p.atk=Math.floor(p.atk*Math.pow(1.10,n));}},
+      {id:'crit',name:'悟道',desc:'暴击率+8%/级（需迅捷2）',req:[{id:'fire',lv:2}],max:3,effect:function(p,n){p.critChance=Math.min(0.6,(p.critChance||0)+0.08*n);}},
+      {id:'critdmg',name:'破妄',desc:'暴伤+20%/级（需悟道1）',req:[{id:'crit',lv:1}],max:2,effect:function(p,n){p.critMult=(p.critMult||1.5)+0.2*n;}},
+      {id:'armor',name:'铁骨',desc:'减伤+6%/级（需体魄2）',req:[{id:'hp',lv:2}],max:3,effect:function(p,n){p.dmgReduce=Math.min(0.6,(p.dmgReduce||0)+0.06*n);}},
+      {id:'regen',name:'回春',desc:'每秒回血+1/级（需体魄2）',req:[{id:'hp',lv:2}],max:3,effect:function(p,n){p.regen=(p.regen||0)+n;}}
+    ];
     function resetPlayer() {
-      var maxHp = (cfg.MAXHP0||100) + (S.meta.talents.hp||0)*20;
-      var atk = 10 + (S.meta.talents.atk||0)*3; var _spdMul=1+(S.meta.talents.spd||0)*0.08; var _fireMul=1+(S.meta.talents.fire||0)*0.05;
+      var maxHp = (cfg.MAXHP0||100);
+      var atk = 10; var _spdMul=1; var _fireMul=1;
       S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED*_spdMul, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0, homing:false, reflect:0, atkSpd:_fireMul, swordSpd:1, critChance:0, critMult:1.5, poisonHit:false, pierce:0, shieldStacks:0, shieldTimer:0, shieldCap:3, slots:[], buff:{all:0,phys:0,magic:0,sword:0,talisman:0,spirit:0,fire:0,water:0,wind:0,earth:0,thunder:0,dot:0} };
+      (TALENT_TREE||[]).forEach(function(nd){ var lv=(S.meta.tree&&S.meta.tree[nd.id])||0; if(lv>0&&nd.effect) nd.effect(S.player,lv); }); S.player.hp=S.player.maxHp;
       S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.boss=null; S.bossIntro=0; S._need=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
-      S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false; S.banked=false; S.banned={};
+      S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false; S.banked=false; S.banned={}; S.stage=1; S.adShown=0;
     }
     function startRun(base){ resetPlayer(); addSlot(base||'剑'); S.state='playing'; }
     function expNeed(){ return 18 + S.level*14; }
@@ -68,23 +82,30 @@
       if(s===0){x=Math.random()*cfg.W;y=-24;} else if(s===1){x=cfg.W+24;y=Math.random()*cfg.H;}
       else if(s===2){x=Math.random()*cfg.W;y=cfg.H+24;} else {x=-24;y=Math.random()*cfg.H;} return {x:x,y:y}; }
     function spawnEnemy(DPS,phase){ DPS=DPS||10; var t=Math.random(); var type; if(phase>=1){ type = t<0.4?'wolf':(t<0.62?'tree':(t<0.82?'spirit':'archer')); } else { type = t<0.5?'wolf':(t<0.8?'tree':'spirit'); }
-      var _coeff=(cfg.EHP_DPS||0.05)+((cfg.STAGE||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var hp=cfg.EHP0+_coeff*DPS; var st=enemyStats(type,hp); var p=edgePos();
+      var _coeff=(cfg.EHP_DPS||0.05)+(((S.stage)||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var hp=cfg.EHP0+_coeff*DPS; var st=enemyStats(type,hp); var p=edgePos();
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:type }); markSeen(type); }
     function spawnBoss(DPS){ var p={x:cfg.W/2,y:96}; var st=enemyStats('boss', 1); var _hp;
+      var _stage=(S.stage||1);
       if(cfg.BOSS_MODE==='decoupled'){
-        var _stage=cfg.STAGE||1;
         var _refD=(cfg.BOSS_REF_D||150)*Math.pow(1+(cfg.BOSS_RAMP||0), _stage-1);
         var _ttk=(_stage%5===0)?(cfg.BOSS_TTK_MILE||55):(cfg.BOSS_TTK_TGT||45);
         _hp=_ttk*_refD*(cfg.BOSS_K_REF||0.6);
       } else { var _base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); _hp=enemyStats('boss', _base*cfg.BOSS_HP_MUL).hp; }
-      var b={ x:p.x,y:p.y,r:st.r,hp:_hp,maxHp:_hp,dmg:st.dmg,speed:st.speed,type:'boss', skillCd:2.6, phase:1, skillN:0, name:'妖王·赤炎' };
+      if(_stage>=2) _hp*=1.4;
+      var b={ x:p.x,y:p.y,r:st.r,hp:_hp,maxHp:_hp,dmg:st.dmg*(_stage>=2?1.2:1),speed:st.speed,type:'boss', skillCd:2.6, phase:1, skillN:0, name:(_stage>=2?'妖王·噬雷':'妖王·赤炎') };
       S.enemies.push(b); S.boss=b; markSeen('boss'); }
-    function bossSkill(e,pp){ e.skillN=(e.skillN||0)+1; var k=e.skillN%3;
+    function bossSkill(e,pp){ var _st=S.stage||1; e.skillN=(e.skillN||0)+1;
+      if(_st>=2){ var k2=e.skillN%3;
+        if(k2===1){ var n=8; for(var i=0;i<n;i++){ var an=i/n*Math.PI*2; S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*210,vy:Math.sin(an)*210,dmg:e.dmg*1.2,life:3}); } }
+        else if(k2===2){ if(Math.hypot(pp.x-e.x,pp.y-e.y)<230){ hurtPlayer(e.dmg*2.2); } S.beams.push({x:e.x,y:e.y,r:150,life:0.5,kind:'thunder'}); }
+        else { if(S.enemies.length<16){ for(var j2=0;j2<3;j2++){ spawnEnemy(90,1); } } }
+        return; }
+      var k=e.skillN%3;
       if(k===1){ var an=Math.atan2(pp.y-e.y,pp.x-e.x); S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*250,vy:Math.sin(an)*250,dmg:e.dmg*1.6,life:3.2}); S.beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(an)*300,y2:e.y+Math.sin(an)*300,life:0.35,kind:'thunder'}); }
-      else if(k===2){ if(S.enemies.length<14){ for(var i=0;i<3;i++){ spawnEnemy(80, 1); } } }
+      else if(k===2){ if(S.enemies.length<14){ for(var i2=0;i2<3;i2++){ spawnEnemy(80, 1); } } }
       else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<210){ hurtPlayer(e.dmg*2.0); } S.beams.push({x:e.x,y:e.y,r:130,life:0.5,kind:'earth'}); } }
     function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins; bankBase(); }
-    function spawnElite(DPS){ var p=edgePos(); var _coeff=(cfg.EHP_DPS||0.05)+((cfg.STAGE||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var base=cfg.EHP0+_coeff*(DPS||10); var st=enemyStats('elite', base);
+    function spawnElite(DPS){ var p=edgePos(); var _coeff=(cfg.EHP_DPS||0.05)+(((S.stage)||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var base=cfg.EHP0+_coeff*(DPS||10); var st=enemyStats('elite', base);
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0,slamCd:2.5 }); markSeen('elite'); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
     function applyStatus(e,st){ if(!e||!st) return; var _cap=(S.player&&S.player.dotCap)||5; var _step=(S.player&&S.player.dotFast)?2:1; if(st.bleed){ e.bleedStk=Math.min(_cap,(e.bleedStk||0)+_step); e.bleedPer=st.bleedDps||5; e.bleedDps=e.bleedPer*e.bleedStk; e.bleed=Math.max(e.bleed||0,st.bleed); e.physVuln=e.bleedStk*0.04; } if(st.burn){ e.burnStk=Math.min(_cap,(e.burnStk||0)+_step); e.burnPer=st.burnDps||5; e.burnDps=e.burnPer*e.burnStk; e.burn=Math.max(e.burn||0,st.burn); e.magVuln=e.burnStk*0.04; } if(st.poison){ e.poisonStk=Math.min(_cap,(e.poisonStk||0)+_step); e.poisonPer=st.poisonDps||5; e.poisonDps=e.poisonPer*e.poisonStk; e.poison=Math.max(e.poison||0,st.poison); e.allVuln=e.poisonStk*0.03; } if(st.slow){ e.slow=Math.max(e.slow||0,st.slow); } if(st.freeze){ e.freeze=Math.max(e.freeze||0,st.freeze); } if(st.stun){ e.stun=Math.max(e.stun||0,st.stun); } }
@@ -173,7 +194,7 @@
     function killEnemy(e){ var ix=S.enemies.indexOf(e); if(ix<0) return; S.enemies.splice(ix,1); S.kills++;
       if(S.player&&S.player.leech&&!S.player.noHeal){ S.player.hp=Math.min(S.player.maxHp,(S.player.hp||0)+S.player.maxHp*0.02); }
       if(S.player&&S.player.reap){ S.player.buff.all=Math.min(0.6,(S.player.buff.all||0)+0.02); }
-      if(e.type==='boss'){ S.boss=null; victory(); return; }
+      if(e.type==='boss'){ S.boss=null; if((S.stage||1)<2){ S.stage=(S.stage||1)+1; S.bossSpawned=false; S.player.hp=Math.min(S.player.maxHp,S.player.hp+S.player.maxHp*0.3); S.bossIntro=1.6; } else { victory(); } return; }
       S.orbs.push({x:e.x,y:e.y,v:(e.type==='elite'?30:6)}); }
     function rollUpgrades(){ var _p=S.player;
       if(S.level%5===0 && S.level>0){
@@ -267,17 +288,18 @@
         if(pr.life<=0) S.projectiles.splice(j,1); }
       if(p.hp<=0){ p.hp=0; onDeath(); }
     }
-    function adShow(kind,onReward,onFail){ try{ if(root.AdAdapter&&root.AdAdapter.isReal&&root.AdAdapter.isReal()&&root.AdAdapter.showRewarded){ root.AdAdapter.showRewarded(kind,{onReward:onReward,onFail:onFail}); } else { onReward(); } }catch(e){ onFail&&onFail(); } }
+    function adShow(kind,onReward,onFail){ if((S.adShown||0)>=4){ onFail&&onFail(); return; } function _ok(){ S.adShown=(S.adShown||0)+1; onReward&&onReward(); } try{ if(root.AdAdapter&&root.AdAdapter.isReal&&root.AdAdapter.isReal()&&root.AdAdapter.showRewarded){ root.AdAdapter.showRewarded(kind,{onReward:_ok,onFail:onFail}); } else { _ok(); } }catch(e){ onFail&&onFail(); } }
     function requestRevive(onFailStay){ adShow('revive',function(){ S.reviveUsed=true; S.player.hp=Math.floor(S.player.maxHp*0.5); S.state='playing'; }, function(){ onFailStay&&onFailStay(); }); }
     function addExp(n){ S.meta.totalExp=(S.meta.totalExp||0)+Math.max(0,(n|0)); var _lv=Math.floor(S.meta.totalExp/100); S.meta.pts=(S.meta.pts||0)+Math.max(0,_lv-(S.meta.level||0)); S.meta.level=_lv; persist(); }
     function bankBase(){ if(S.banked) return; S.banked=true; addExp(S.baseCoins||0); }
     function requestDouble(){ adShow('double',function(){ if(!S.doubled){ S.doubled=true; addExp(S.baseCoins||0); S.coins=(S.baseCoins||0)*2; } finishRun(); }, function(){ finishRun(); }); }
     function finishRun(){ bankBase(); S.state='settle'; }
     function persist(){ try{ store.storage.setItem('xxl_meta', JSON.stringify(S.meta)); }catch(e){} }
-    function spendTalent(key){ if(!S.meta.talents) return false; if((S.meta.pts||0)<=0) return false; if(['hp','atk','spd','fire'].indexOf(key)<0) return false; S.meta.talents[key]=(S.meta.talents[key]||0)+1; S.meta.pts--; persist(); return true; }
+    function spendTalent(id){ var nd=null; for(var i=0;i<TALENT_TREE.length;i++){ if(TALENT_TREE[i].id===id){ nd=TALENT_TREE[i]; break; } } if(!nd) return false; if((S.meta.pts||0)<=0) return false; if(!S.meta.tree) S.meta.tree={}; var lv=S.meta.tree[id]||0; if(lv>=nd.max) return false; if(!nd.req.every(function(r){ return (S.meta.tree[r.id]||0)>=r.lv; })) return false; S.meta.tree[id]=lv+1; S.meta.pts--; persist(); return true; }
+    function talentNodes(){ var tr=S.meta.tree||{}; return TALENT_TREE.map(function(nd){ var lv=tr[nd.id]||0; var ready=(lv<nd.max)&&nd.req.every(function(r){ return (tr[r.id]||0)>=r.lv; }); return {id:nd.id,name:nd.name,desc:nd.desc,level:lv,max:nd.max,ready:ready}; }); }
     function restart(){ persist(); S.state='menu'; }
     return { S:S, get state(){return S.state;}, startRun:startRun, rerollLevel:rerollLevel, banUpgrade:banUpgrade, tick:tick, chooseUpgrade:chooseUpgrade, applyUpgrade:applyUpgrade, endLevel:endLevel,
-      requestRevive:requestRevive, requestDouble:requestDouble, finishRun:finishRun, restart:restart, expNeed:expNeed, spendTalent:spendTalent, _onDeath:onDeath };
+      requestRevive:requestRevive, requestDouble:requestDouble, finishRun:finishRun, restart:restart, expNeed:expNeed, spendTalent:spendTalent, talentNodes:talentNodes, _onDeath:onDeath };
   }
   root.createEngine = createEngine;
 })(typeof window!=='undefined'?window:globalThis);
