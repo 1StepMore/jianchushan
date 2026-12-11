@@ -79,6 +79,46 @@
   $('double').onclick=function(){ eng.requestDouble(); };
   $('again').onclick=function(){ eng.restart(); syncUI(); };
 
+  // ===== 妖异录图鉴（遭遇即录，未遇唯剪影）=====
+  var CODEX=[
+    {id:'wolf', name:'妖狼·狰', cat:'小兽·群行', sprite:'assets/spr_wolf.png',
+     lore:'《山海经·西山经》：「有兽焉，其状如赤豹，五尾一角，其音如击石，其名曰狰。」出山所见之妖狼，形近狰而群行夜雾，利爪裂石，衔恨而来。',
+     attack:'直线冲锋 · 撕咬', feature:'最快近战，成群突进以势压人', flavor:'狼首常朝山口而伏——似在守望某物归来。', cite:'《山海经·西山经》'},
+    {id:'tree', name:'木魅·老树精', cat:'草木·守林', sprite:'assets/spr_tree.png',
+     lore:'木魅者，古树吸日月之精所化，源出《左传》「魑魅」，《说文》释为「老精物」。干如老叟，枝叶皆兵，盘踞山径而不移。',
+     attack:'缓行碾压', feature:'血厚如墙，挡住去路', flavor:'伐木者言，其根下埋着未归樵夫的斧。', cite:'《左传》《说文解字》'},
+    {id:'spirit', name:'游魂·魑魅', cat:'山林·无形', sprite:'assets/spr_spirit.png',
+     lore:'魑魅者，山林川泽之精，形无定质，聚则为触手游魂，散则成雾。古称「魑魅魍魉」，害人于无形。',
+     attack:'高速缠击', feature:'数目最多、移速极快，触之即缠', flavor:'夜半溪畔，常闻其声如婴儿啼。', cite:'《左传·宣公三年》'},
+    {id:'archer', name:'木客·引弓', cat:'山精·远袭', sprite:'assets/spr_archer.png',
+     lore:'木客，身形似人而矮，爪指锋锐如钩，攀崖援木如飞（《会稽典录》一脉）。今其引弓，据高而射，为山中劲敌。',
+     attack:'远程箭矢 · 贴身即后撤', feature:'风筝走位，逼人不得近身', flavor:'其弓以人发为弦，中者三日不愈。', cite:'《会稽典录》·木客传说'},
+    {id:'elite', name:'角狰·山君', cat:'精英·一怒动地', sprite:'assets/spr_elite.png',
+     lore:'狰之壮者，历百战而不死，头生多角、肩背皆刺，目射凶光。志怪谓之「角狰」，一怒则地动山摇。',
+     attack:'蓄力震地 · 碎地重击 ＋ 近身', feature:'高血爆发，AoE 逼退', flavor:'其角可入药，然取之者十死无生。', cite:'《山海经·西山经》（狰）'},
+    {id:'boss', name:'妖王·赤炎', cat:'大妖·据山口', sprite:'assets/spr_boss.png',
+     lore:'赤炎者，火之妖王。或谓得毕方一足之遗火，或谓生于《神异经》火山不尽之木——衔火而啸，所过焦土。今据山口，为万妖之帅。',
+     attack:'炎矢 / 召妖 / 震地（三式循环）', feature:'半血入狂，多段压迫', flavor:'传说斩之，山口火种方熄；火种不熄，妖王不死。', cite:'《山海经·西山经》（毕方）·《神异经》（火光兽）'}
+  ];
+  function bxUnlocked(id){ var b=eng.S.meta&&eng.S.meta.bestiary; return !!(b&&b[id]); }
+  function renderCodex(){ var grid=document.getElementById('codexGrid'); if(!grid) return; grid.innerHTML='';
+    CODEX.forEach(function(en){ var un=bxUnlocked(en.id); var c=document.createElement('div'); c.className='bx'+(un?'':' locked');
+      c.innerHTML='<div class="thumb"><img src="'+en.sprite+'" alt=""></div><div class="nm">'+(un?en.name:'？？？')+'</div><div class="cat">'+(un?en.cat:'未遇之妖')+'</div>';
+      c.onclick=function(){ if(un){ showBx(en); } else { c.style.borderColor='#ff4d4d'; setTimeout(function(){ c.style.borderColor='#0a0e14'; },220); } };
+      grid.appendChild(c); }); }
+  function showBx(en){ var body=document.getElementById('codexDetailBody'); if(!body) return;
+    body.innerHTML='<div class="big"><img src="'+en.sprite+'" alt=""></div>'+
+      '<h3>'+en.name+' <span style="color:#9fb0c4;font-size:12px">· '+en.cat+'</span></h3>'+
+      '<div class="lore">'+en.lore+'</div>'+
+      '<div class="kv">⚔ 攻击：'+en.attack+'</div>'+
+      '<div class="kv">✦ 特色：'+en.feature+'</div>'+
+      '<div class="secret">『'+en.flavor+'』</div>'+
+      '<div class="cite">典籍：'+en.cite+'</div>';
+    document.getElementById('codex').classList.remove('show'); document.getElementById('codexDetail').classList.add('show'); }
+  var _cxBtn=document.getElementById('codexBtn'); if(_cxBtn) _cxBtn.onclick=function(){ renderCodex(); var m=document.getElementById('menu'); if(m) m.classList.remove('show'); document.getElementById('codex').classList.add('show'); };
+  var _cxClose=document.getElementById('codexClose'); if(_cxClose) _cxClose.onclick=function(){ document.getElementById('codex').classList.remove('show'); var m=document.getElementById('menu'); if(m) m.classList.add('show'); };
+  var _cxDClose=document.getElementById('codexDetailClose'); if(_cxDClose) _cxDClose.onclick=function(){ document.getElementById('codexDetail').classList.remove('show'); renderCodex(); document.getElementById('codex').classList.add('show'); };
+
   function drawSpr(img,cx,cy,h,color,r){
     if(img && img.complete && img.naturalWidth){ var w=h*img.naturalWidth/img.naturalHeight; ctx.drawImage(img,cx-w/2,cy-h/2,w,h); }
     else { ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,r||10,0,7); ctx.fill(); }
