@@ -4,16 +4,16 @@
 (function (root) {
   function unlockWeapon(p,id){ if(!p.weapons) p.weapons=[]; for(var i=0;i<p.weapons.length;i++){ if(p.weapons[i].id===id) return; } p.weapons.push({id:id,t:0}); }
   var UPGRADES = [
-    {id:'sw_dmg',   build:'剑', rarity:'white',  label:'剑气伤害 +4',              apply:function(p){ p.atk+=4; }},
+    {id:'sw_dmg',   build:'剑', rarity:'white',  label:'攻击力 +4（全体）',          apply:function(p){ p.atk+=4; }},
     {id:'sw_fire',  build:'剑', rarity:'green',  label:'剑系·出剑更快 +18%（仅剑）', apply:function(p){ p.swordSpd=(p.swordSpd||1)*1.18; }},
-    {id:'sw_multi', build:'剑', rarity:'purple', label:'多一道剑气 +1',            apply:function(p){ p.atkCount=Math.min(6,(p.atkCount||1)+1); }},
+    {id:'sw_multi', build:'剑', rarity:'purple', evoOnly:true, label:'多一道剑气 +1',            apply:function(p){ p.atkCount=Math.min(6,(p.atkCount||1)+1); }},
     {id:'au_hp',    build:'体', rarity:'white',  label:'生命 +20',                 apply:function(p){ p.maxHp+=20; p.hp+=20; }},
     {id:'au_dr',    build:'体', rarity:'green',  label:'减伤 +8%',                 apply:function(p){ p.dmgReduce=Math.min(0.6,(p.dmgReduce||0)+0.08); }},
     {id:'au_regen', build:'体', rarity:'green',  label:'每秒回血 +1',               apply:function(p){ p.regen=(p.regen||0)+1; }},
     {id:'mo_speed', build:'身法', rarity:'blue', label:'移速 +12%',                apply:function(p){ p.speed*=1.12; }},
     {id:'mo_small', build:'身法', rarity:'blue', label:'身形缩小（更难被命中）',     apply:function(p){ p.r=Math.max(8,p.r-2); }},
     {id:'mo_fire',  build:'身法', rarity:'blue', label:'全·攻速 +12%（剑符灵通用）', apply:function(p){ p.atkSpd=(p.atkSpd||1)*1.12; }},
-    {id:'or_homing',build:'剑', rarity:'orange', unique:true, label:'传说·剑气追魂（普攻自动索敌）', apply:function(p){ p.homing=true; }},
+    {id:'or_homing',build:'剑', rarity:'orange', unique:true, evoOnly:true, label:'传说·剑气追魂（普攻自动索敌）', apply:function(p){ p.homing=true; }},
     {id:'or_reflect',build:'体',rarity:'orange', unique:true, label:'传说·以彼之道（受伤反弹35%）', apply:function(p){ p.reflect=(p.reflect||0)+0.35; }},
     {id:'t_phys',build:'通',rarity:'green',label:'物理伤害 +15%',apply:function(p){ p.buff.phys+=0.15; }},
     {id:'t_magic',build:'通',rarity:'green',label:'魔法伤害 +15%',apply:function(p){ p.buff.magic+=0.15; }},
@@ -22,7 +22,7 @@
     {id:'t_spirit',build:'灵',rarity:'blue',label:'灵系伤害 +20%',apply:function(p){ p.buff.spirit+=0.2; }},
     {id:'t_all',build:'通',rarity:'purple',label:'全伤害 +8%',apply:function(p){ p.buff.all+=0.08; }},
     // —— 扩充：符/灵 专精卡（治"只有剑卡"）——
-    {id:'sw_pierce', build:'剑', rarity:'blue', label:'剑气穿透 +1',       apply:function(p){ p.pierce=(p.pierce||0)+1; }},
+    {id:'sw_pierce', build:'剑', rarity:'blue', evoOnly:true, label:'剑气穿透 +1',       apply:function(p){ p.pierce=(p.pierce||0)+1; }},
     {id:'fu_pow',    build:'符', rarity:'white',label:'符系伤害 +12%',      apply:function(p){ p.buff.talisman+=0.12; }},
     {id:'fu_fe',     build:'符', rarity:'green',label:'火·灼烧强度 +15%',   apply:function(p){ p.buff.fire+=0.15; }},
     {id:'fu_cd',     build:'符', rarity:'blue', label:'符·施放更快 +14%',   apply:function(p){ p.talismanSpd=(p.talismanSpd||1)*1.14; }},
@@ -104,7 +104,7 @@
       shouling:{name:'兽灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
       shuling:{name:'树灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
       qiling:{name:'器灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
-      base_sword:{name:'基础剑·挥砍',sys:'剑',baseCd:0.6,dmgMul:1.0,fire:function(p){ var ne=nearestEnemy(p.x,p.y); var R=95; aoe(p.x,p.y,R,p.atk*1.0,null); for(var i=0;i<S.enemies.length;i++){ var en=S.enemies[i]; if(Math.hypot(en.x-p.x,en.y-p.y)<=R+en.r) applyStatus(en,{bleed:2,bleedDps:p.atk*0.12}); } S.beams.push({x:p.x,y:p.y,r:R,life:0.16,kind:'slash'}); }},
+      base_sword:{name:'基础剑·挥砍',sys:'剑',baseCd:0.6,dmgMul:1.1,fire:function(p){ var ne=nearestEnemy(p.x,p.y); var R=95,half=Math.PI/2; var ang=ne?Math.atan2(ne.y-p.y,ne.x-p.x):-Math.PI/2; var m=calcMult('剑',null); for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; var dx=en.x-p.x,dy=en.y-p.y,dist=Math.hypot(dx,dy); if(dist<=R+en.r){ var da=Math.abs(((Math.atan2(dy,dx)-ang+Math.PI*3)%(Math.PI*2))-Math.PI); if(da<=half){ enemyHit(en,p.atk*1.25*m,true,'phys'); if(en.hp<=0) killEnemy(en);} } } S.beams.push({x:p.x,y:p.y,r:R,ang:ang,half:half,life:0.18,kind:'sector'}); }},
       base_talisman:{name:'基础符·符箓',sys:'符',baseCd:0.7,dmgMul:1.35,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; S.projectiles.push({x:p.x,y:p.y,tx:ne.x,ty:ne.y,dmg:p.atk*1.35,speed:300,life:3,kind:'talisman',homing:1,aoe:65,rot:Math.random()*6.28}); }},
       base_spirit:{name:'基础灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}}
     };
@@ -122,7 +122,9 @@
       return {mode:'phys',elem:null,debuff:null}; }
     function qilingStatus(d,p){ if(d==='burn') return {burn:2.5,burnDps:p.atk*0.4}; if(d==='poison') return {poison:3,poisonDps:p.atk*0.3}; if(d==='bleed') return {bleed:2,bleedDps:p.atk*0.3}; if(d==='freeze') return {freeze:1.2}; if(d==='stun') return {stun:0.9}; return null; }
     function ensureComp(idx,type){ if(!type) return; for(var i=0;i<S.companions.length;i++){ if(S.companions[i].slot===idx){ if(S.companions[i].type!==type) S.companions[i].type=type; return; } } S.companions.push({slot:idx,type:type,angle:Math.random()*6.28,cd:0}); }
-    function baseChoiceCards(){ return [{kind:'addslot',base:'剑',rarity:'white',build:'剑',label:'获得基础武器·剑（直刺剑气）'},{kind:'addslot',base:'符',rarity:'white',build:'符',label:'获得基础武器·符（追踪法球）'},{kind:'addslot',base:'灵',rarity:'white',build:'灵',label:'获得基础武器·灵（跟随灵仆）'}]; }
+    function evoCountOf(base){ return (SUBOPTS[base]||[]).length; }
+    function baseUsedCount(base){ var n=0;(S.player.slots||[]).forEach(function(s){ if(s.base===base) n++; }); return n; }
+    function baseChoiceCards(){ var all=[['剑','直刺剑气'],['符','追踪法球'],['灵','跟随灵仆']]; var out=[]; for(var i=0;i<all.length;i++){ var b=all[i][0]; if(baseUsedCount(b)<evoCountOf(b)) out.push({kind:'addslot',base:b,rarity:'white',build:b,label:'获得基础武器·'+b+'（'+all[i][1]+'）'}); } return out; }
     var curSys=null, curElem=null;
     function calcMult(sys,ele){ var b=(S.player&&S.player.buff)||{}; var m=1+(b.all||0); if(sys==='剑'){ m+=(b.phys||0)+(b.sword||0); } else if(sys==='符'){ m+=(b.magic||0)+(b.talisman||0); } else if(sys==='灵'){ m+=(b.magic||0)+(b.spirit||0); } if(ele){ m+=(b[ele]||0); } return m; }
     function investCounts(){ var inv={'剑':0,'符':0,'灵':0}; (S.player.slots||[]).forEach(function(sl){ inv[sl.base]=(inv[sl.base]||0)+1; }); return inv; }
@@ -143,10 +145,11 @@
     function rollUpgrades(){ var _p=S.player;
       if(S.level%5===0 && S.level>0){
         if(!_p.slots || _p.slots.length<3){ return baseChoiceCards(); }
-        var evo=[]; for(var _ei=0;_ei<_p.slots.length;_ei++){ var _sl=_p.slots[_ei]; if(_sl.evo) continue; var _subs=SUBOPTS[_sl.base]||[]; for(var _ej=0;_ej<_subs.length;_ej++){ evo.push({kind:'evolve',slotIdx:_ei,subId:_subs[_ej].id,build:_sl.base,rarity:'blue',label:'进化 第'+(_ei+1)+'把·'+_sl.base+'→'+_subs[_ej].name}); } }
+        var evo=[]; for(var _ei=0;_ei<_p.slots.length;_ei++){ var _sl=_p.slots[_ei]; if(_sl.evo) continue; var _taken={}; for(var _qi=0;_qi<_p.slots.length;_qi++){ var _qs=_p.slots[_qi]; if(_qi!==_ei && _qs.base===_sl.base && _qs.evo) _taken[_qs.evo]=1; } var _subs=SUBOPTS[_sl.base]||[]; for(var _ej=0;_ej<_subs.length;_ej++){ if(_taken[_subs[_ej].id]) continue; evo.push({kind:'evolve',slotIdx:_ei,subId:_subs[_ej].id,build:_sl.base,rarity:'blue',label:'进化 第'+(_ei+1)+'把·'+_sl.base+'→'+_subs[_ej].name}); } }
         if(evo.length){ for(var _z=evo.length-1;_z>0;_z--){ var _r=Math.floor(Math.random()*(_z+1)); var _t=evo[_z];evo[_z]=evo[_r];evo[_r]=_t; } return evo.slice(0,5); }
       }
-      var pool=UPGRADES.filter(function(u){ return !(u.unique && S.taken && S.taken[u.id]); }); var out=[];
+      var _hasEvoB=function(b){ return (S.player.slots||[]).some(function(s){ return s.base===b && s.evo; }); };
+      var pool=UPGRADES.filter(function(u){ if(u.unique && S.taken && S.taken[u.id]) return false; if(u.evoOnly && !_hasEvoB(u.build)) return false; return true; }); var out=[];
       var inv=investCounts(); var _isW=function(b){ return b==='剑'||b==='符'||b==='灵'; };
       function wt(u){ var w=UPW[u.id]||3; var b=u.build; if(_isW(b)) w*=(inv[b]>0?4:0.3); else w*=1.6; return w; }
       while(out.length<5 && pool.length){
