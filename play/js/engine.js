@@ -98,8 +98,8 @@
       shouling:{name:'兽灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
       shuling:{name:'树灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
       qiling:{name:'器灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
-      base_sword:{name:'基础剑·挥砍',sys:'剑',baseCd:0.6,dmgMul:1.1,fire:function(p){ var ne=nearestEnemy(p.x,p.y); var R=95; aoe(p.x,p.y,R,p.atk*1.1,null); for(var i=0;i<S.enemies.length;i++){ var en=S.enemies[i]; if(Math.hypot(en.x-p.x,en.y-p.y)<=R+en.r) applyStatus(en,{burn:2,burnDps:p.atk*0.18}); } S.beams.push({x:p.x,y:p.y,r:R,life:0.16,kind:'slash'}); }},
-      base_talisman:{name:'基础符·符箓',sys:'符',baseCd:0.8,dmgMul:1.0,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; S.projectiles.push({x:p.x,y:p.y,tx:ne.x,ty:ne.y,dmg:p.atk*1.0,speed:300,life:3,kind:'talisman',homing:1,rot:Math.random()*6.28}); }},
+      base_sword:{name:'基础剑·挥砍',sys:'剑',baseCd:0.6,dmgMul:1.0,fire:function(p){ var ne=nearestEnemy(p.x,p.y); var R=95; aoe(p.x,p.y,R,p.atk*1.0,null); for(var i=0;i<S.enemies.length;i++){ var en=S.enemies[i]; if(Math.hypot(en.x-p.x,en.y-p.y)<=R+en.r) applyStatus(en,{burn:2,burnDps:p.atk*0.18}); } S.beams.push({x:p.x,y:p.y,r:R,life:0.16,kind:'slash'}); }},
+      base_talisman:{name:'基础符·符箓',sys:'符',baseCd:0.7,dmgMul:1.35,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; S.projectiles.push({x:p.x,y:p.y,tx:ne.x,ty:ne.y,dmg:p.atk*1.35,speed:300,life:3,kind:'talisman',homing:1,aoe:65,rot:Math.random()*6.28}); }},
       base_spirit:{name:'基础灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}}
     };
     var BASEMAP={剑:'base_sword',符:'base_talisman',灵:'base_spirit'};
@@ -199,7 +199,7 @@
         if(od<130){ var mv=Math.min(od,320*dt); ob.x+=ox/od*mv; ob.y+=oy/od*mv; }
         if(od<p.r+12){ S.exp+=ob.v; S.orbs.splice(oi,1); if(S.state==='playing' && S.exp>=expNeed()){ S._need=expNeed(); S.pending=rollUpgrades(); S.state='levelup'; } } }
       for(var ci=0;ci<S.companions.length;ci++){ var c=S.companions[ci]; if(c.x===undefined){ c.x=p.x+40; c.y=p.y; } c.cd=(c.cd||0)-dt;
-        if(c.type==='beast'||c.type==='pet'){ var be=nearestEnemy(c.x,c.y); if(be){ var ang=Math.atan2(be.y-c.y,be.x-c.x); var sp=(c.type==='pet'?120:150); c.x+=Math.cos(ang)*sp*dt; c.y+=Math.sin(ang)*sp*dt; if(Math.hypot(be.x-c.x,be.y-c.y)<be.r+16 && c.cd<=0){ be.hp-=p.atk*(c.type==='pet'?1.3:1.35)*calcMult('灵'); c.cd=(c.type==='pet'?0.6:0.5)/(p.compSpd||1); if(be.hp<=0) killEnemy(be); } } }
+        if(c.type==='beast'||c.type==='pet'){ var be=nearestEnemy(c.x,c.y); if(be){ var ang=Math.atan2(be.y-c.y,be.x-c.x); var sp=(c.type==='pet'?120:150); c.x+=Math.cos(ang)*sp*dt; c.y+=Math.sin(ang)*sp*dt; if(Math.hypot(be.x-c.x,be.y-c.y)<be.r+16 && c.cd<=0){ be.hp-=p.atk*(c.type==='pet'?0.7:1.35)*calcMult('灵'); if(c.type==='pet') aoe(be.x,be.y,50,p.atk*0.6,null,'灵',null,be); c.cd=(c.type==='pet'?0.6:0.5)/(p.compSpd||1); if(be.hp<=0) killEnemy(be); } } }
         else { c.angle+=dt*1.6; c.x=p.x+Math.cos(c.angle)*60; c.y=p.y+Math.sin(c.angle)*60; if(c.cd<=0){ curSys='灵'; curElem=(S.player.compElem||null); if(c.type==='tree'){ aoe(c.x,c.y,82,p.atk*1.6,{slow:2}); c.cd=1.2/(p.compSpd||1); } else { var ne=nearestEnemy(c.x,c.y); if(ne){ aoe(ne.x,ne.y,72,p.atk*1.3, S.player.compElem?{burn:2,burnDps:p.atk*0.4}:null); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.25,kind:'thunder'}); c.cd=1.0/(p.compSpd||1); } } } } }
       // 武器系统：遍历 3 槽，各槽按(基础/进化后)武器开火
       for(var wi=0;wi<(p.slots||[]).length;wi++){ var sl=p.slots[wi]; var aid=sl.evo||BASEMAP[sl.base]; var wd=WEAPONS[aid]; if(!wd) continue; sl.t=(sl.t||0)+dt;
@@ -207,7 +207,7 @@
         curSys=wd.sys; curElem=(wd.elem||({firefu:'fire',waterfu:'water',windfu:'wind',earthfu:'earth',thunderfu:'thunder'}[aid]||null));
         var _pj=S.projectiles.length, _zj=S.zones.length;
         if(sl.t>=wcd){ sl.t=0; try{ wd.fire(p); }catch(err){} for(var _q=_pj;_q<S.projectiles.length;_q++){ S.projectiles[_q].sys=curSys; S.projectiles[_q].elem=curElem; } for(var _z2=_zj;_z2<S.zones.length;_z2++){ S.zones[_z2].sys=curSys; S.zones[_z2].elem=curElem; } }
-        if(sl.base==='灵'){ ensureComp(wi, spiritType(sl)); } }
+        if(sl.base==='灵'){ ensureComp(wi, spiritType(sl)); if(!sl.evo){ ensureComp(wi+1000,'pet'); } else { for(var _ci=S.companions.length-1;_ci>=0;_ci--){ if(S.companions[_ci].slot===wi+1000) S.companions.splice(_ci,1); } } } }
       for(var j=S.projectiles.length-1;j>=0;j--){ var pr=S.projectiles[j]; if(pr.homing && S.enemies.length){ var hn=null,hd=1e9; for(var hh=0;hh<S.enemies.length;hh++){ var he=S.enemies[hh]; var hdd=Math.hypot(he.x-pr.x,he.y-pr.y); if(hdd<hd){hd=hdd;hn=he;} } if(hn){ pr.tx=hn.x; pr.ty=hn.y; } } var pdx=pr.tx-pr.x,pdy=pr.ty-pr.y,pd=Math.hypot(pdx,pdy)||1; pr.x+=pdx/pd*pr.speed*dt; pr.y+=pdy/pd*pr.speed*dt; pr.life-=dt;
         for(var k=S.enemies.length-1;k>=0;k--){ var en=S.enemies[k]; if(Math.hypot(en.x-pr.x,en.y-pr.y)<en.r+6){ en.hp-=pr.dmg*calcMult(pr.sys,pr.elem); if(pr.bleed) applyStatus(en,{burn:2,burnDps:pr.bleed}); if(pr.sys==='剑'&&S.player.swordBurn) applyStatus(en,{burn:2,burnDps:S.player.atk*0.4}); if(pr.aoe) aoe(pr.x,pr.y,pr.aoe,pr.dmg*0.6,null,pr.sys,pr.elem,en); if(pr.knock){ var kx=en.x-pr.x,ky=en.y-pr.y,kd=Math.hypot(kx,ky)||1; en.x+=kx/kd*pr.knock; en.y+=ky/kd*pr.knock; } if(pr.pierce&&pr.pierce>0){ pr.pierce--; } else { pr.life=-1; } if(en.hp<=0) killEnemy(en); break; } }
         if(pr.life<=0) S.projectiles.splice(j,1); }
