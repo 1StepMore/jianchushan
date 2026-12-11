@@ -136,7 +136,8 @@
     if(S.bossIntro>0){ ctx.globalAlpha=Math.min(1,S.bossIntro); ctx.fillStyle='#ffe066'; ctx.font='bold 22px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('⚠ 妖王现身',CONFIG.W/2,CONFIG.H*0.38); ctx.textAlign='left'; ctx.globalAlpha=1; }
     S.projectiles.forEach(function(pr){ var ang=Math.atan2(pr.ty-pr.y,pr.tx-pr.x); ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(ang);
       var _M=(pr.kind==='greatsword')?IMG.jujian:IMG.sword;
-      if((pr.kind==='sword'||pr.kind==='greatsword') && _M.complete && _M.naturalWidth){ var sh=(pr.kind==='greatsword'?38:20); var sw=sh*_M.naturalWidth/_M.naturalHeight; ctx.drawImage(_M,-sw/2,-sh/2,sw,sh); }
+      if(pr.kind==='talisman'){ ctx.fillStyle='#ffe08a'; ctx.fillRect(-6,-8,12,16); ctx.strokeStyle='#b5322a'; ctx.lineWidth=1.5; ctx.strokeRect(-6,-8,12,16); ctx.strokeStyle='#d23b2a'; ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(0,6); ctx.moveTo(-4,0); ctx.lineTo(4,0); ctx.stroke(); }
+      else if((pr.kind==='sword'||pr.kind==='greatsword') && _M.complete && _M.naturalWidth){ var sh=(pr.kind==='greatsword'?38:20); var sw=sh*_M.naturalWidth/_M.naturalHeight; ctx.drawImage(_M,-sw/2,-sh/2,sw,sh); }
       else { var L=(pr.kind==='greatsword'?22:(pr.kind==='wind'?8:15)), Th=(pr.kind==='greatsword'?6:3);
         ctx.fillStyle=(pr.kind==='wind'?'#bff0ff':(pr.kind==='greatsword'?'#e8eef6':'#cfe0f0'));
         ctx.fillRect(-L,-Th/2,L+6,Th); ctx.beginPath(); ctx.moveTo(L-3,-Th); ctx.lineTo(L+7,0); ctx.lineTo(L-3,Th); ctx.closePath(); ctx.fill(); }
@@ -150,7 +151,7 @@
       var hs=(e.r||14)*((e.type==='boss')?3.0:((e.type==='elite')?2.7:2.4)); drawSpr(img,e.x,e.y,hs,C.enemy,e.r);
     });
     // 协战灵仆：用兽图 + 头顶青色友方点(与敌人 spirit 区分)
-    (S.companions||[]).forEach(function(c){ var im=(c.type==='tree')?IMG.shuling:((c.type==='artifact')?IMG.qiling:IMG.beast); drawSpr(im,c.x,c.y,42,'#b08cff',10);
+    (S.companions||[]).forEach(function(c){ var im=(c.type==='tree')?IMG.shuling:((c.type==='artifact')?IMG.qiling:IMG.beast); var _cs=42*((S.player&&S.player.compSize)||1); drawSpr(im,c.x,c.y,_cs,'#b08cff',10);
       ctx.fillStyle='#5fd0ff'; ctx.beginPath(); ctx.arc(c.x,c.y-24,3,0,7); ctx.fill(); });
     if(S.player){ drawSpr(IMG.player,S.player.x,S.player.y,36,C.player,S.player.r);
       if(S.player.flashT>0){ ctx.save(); ctx.globalAlpha=Math.min(0.6,S.player.flashT*4); ctx.fillStyle='#ff5a5a'; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,S.player.r+6,0,7); ctx.fill(); ctx.restore(); } }
