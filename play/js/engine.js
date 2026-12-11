@@ -42,8 +42,8 @@
       var maxHp = (cfg.MAXHP0||100) + (S.meta.talents.hp||0)*20;
       var atk = 10 + (S.meta.talents.atk||0)*3; var _spdMul=1+(S.meta.talents.spd||0)*0.08; var _fireMul=1+(S.meta.talents.fire||0)*0.05;
       S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED*_spdMul, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0, homing:false, reflect:0, atkSpd:_fireMul, swordSpd:1, slots:[], buff:{all:0,phys:0,magic:0,sword:0,talisman:0,spirit:0,fire:0,water:0,wind:0,earth:0,thunder:0} };
-      S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.boss=null; S.bossIntro=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
-      S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false;
+      S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.boss=null; S.bossIntro=0; S._need=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
+      S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false; S.banked=false;
     }
     function startRun(base){ resetPlayer(); addSlot(base||'剑'); S.state='playing'; }
     function expNeed(){ return 18 + S.level*14; }
@@ -53,15 +53,14 @@
     function spawnEnemy(DPS,phase){ DPS=DPS||10; var t=Math.random(); var type; if(phase>=1){ type = t<0.4?'wolf':(t<0.62?'tree':(t<0.82?'spirit':'archer')); } else { type = t<0.5?'wolf':(t<0.8?'tree':'spirit'); }
       var hp=cfg.EHP0+cfg.EHP_DPS*DPS; var st=enemyStats(type,hp); var p=edgePos();
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:type }); }
-    function spawnBoss(DPS){ var p=edgePos(); var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('boss', base*cfg.BOSS_HP_MUL);
+    function spawnBoss(DPS){ var p={x:cfg.W/2,y:96}; var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('boss', base*cfg.BOSS_HP_MUL);
       var b={ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'boss', skillCd:2.6, phase:1, skillN:0, name:'妖王·赤炎' };
       S.enemies.push(b); S.boss=b; }
     function bossSkill(e,pp){ e.skillN=(e.skillN||0)+1; var k=e.skillN%3;
       if(k===1){ var an=Math.atan2(pp.y-e.y,pp.x-e.x); S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*250,vy:Math.sin(an)*250,dmg:e.dmg*1.6,life:3.2}); S.beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(an)*300,y2:e.y+Math.sin(an)*300,life:0.35,kind:'thunder'}); }
       else if(k===2){ for(var i=0;i<3;i++){ spawnEnemy(e.hp/8, 1); } }
       else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<200){ aoe(e.x,e.y,130,e.dmg*2.2); } S.beams.push({x:e.x,y:e.y,r:130,life:0.45,kind:'earth'}); } }
-    function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins;
-      S.meta.totalExp=(S.meta.totalExp||0)+S.coins; var _lv=Math.floor(S.meta.totalExp/100); S.meta.pts=(S.meta.pts||0)+Math.max(0,_lv-(S.meta.level||0)); S.meta.level=_lv; persist(); }
+    function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins; bankBase(); }
     function spawnElite(DPS){ var p=edgePos(); var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('elite', base);
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0 }); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
@@ -132,7 +131,8 @@
       else if(u.kind==='evolve'){ var _sl=S.player.slots[u.slotIdx]; if(_sl && !_sl.evo) _sl.evo=u.subId; }
       else { u.apply(S.player); if(u.unique && S.taken){ S.taken[u.id]=1; } }
       S.pending.splice(i,1); return true; }
-    function endLevel(){ S.pending=[]; S.exp=0; S.level++; S.state='playing'; }
+    function endLevel(){ S.pending=[]; S.exp=Math.max(0,(S.exp||0)-(S._need||0)); S._need=0; S.level++;
+      if(S.exp>=expNeed()){ S._need=expNeed(); S.pending=rollUpgrades(); S.state='levelup'; } else { S.state='playing'; } }
     function chooseUpgrade(i){ if(applyUpgrade(i)) endLevel(); }
     function onDeath(){ S.state='dead'; S.baseCoins=10+Math.floor(S.time)*2+S.kills*3; S.coins=S.baseCoins; }
     function tick(dt, input){
@@ -174,7 +174,7 @@
       for(var bi=S.beams.length-1;bi>=0;bi--){ S.beams[bi].life-=dt; if(S.beams[bi].life<=0) S.beams.splice(bi,1); }
       for(var oi=S.orbs.length-1;oi>=0;oi--){ var ob=S.orbs[oi]; var ox=p.x-ob.x, oy=p.y-ob.y, od=Math.hypot(ox,oy)||1;
         if(od<130){ var mv=Math.min(od,320*dt); ob.x+=ox/od*mv; ob.y+=oy/od*mv; }
-        if(od<p.r+12){ S.exp+=ob.v; S.orbs.splice(oi,1); if(S.state==='playing' && S.exp>=expNeed()){ S.pending=rollUpgrades(); S.state='levelup'; } } }
+        if(od<p.r+12){ S.exp+=ob.v; S.orbs.splice(oi,1); if(S.state==='playing' && S.exp>=expNeed()){ S._need=expNeed(); S.pending=rollUpgrades(); S.state='levelup'; } } }
       for(var ci=0;ci<S.companions.length;ci++){ var c=S.companions[ci]; if(c.x===undefined){ c.x=p.x+40; c.y=p.y; } c.cd=(c.cd||0)-dt;
         if(c.type==='beast'||c.type==='pet'){ var be=nearestEnemy(c.x,c.y); if(be){ var ang=Math.atan2(be.y-c.y,be.x-c.x); var sp=(c.type==='pet'?120:150); c.x+=Math.cos(ang)*sp*dt; c.y+=Math.sin(ang)*sp*dt; if(Math.hypot(be.x-c.x,be.y-c.y)<be.r+16 && c.cd<=0){ be.hp-=p.atk*(c.type==='pet'?0.9:1.6); c.cd=(c.type==='pet'?0.7:0.5); if(be.hp<=0) killEnemy(be); } } }
         else { c.angle+=dt*1.6; c.x=p.x+Math.cos(c.angle)*60; c.y=p.y+Math.sin(c.angle)*60; if(c.cd<=0){ curSys='灵'; curElem=(S.player.compElem||null); if(c.type==='tree'){ aoe(c.x,c.y,82,p.atk*0.9,{slow:2}); c.cd=1.2; } else { var ne=nearestEnemy(c.x,c.y); if(ne){ aoe(ne.x,ne.y,72,p.atk*1.3, S.player.compElem?{burn:2,burnDps:p.atk*0.4}:null); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.25,kind:'thunder'}); c.cd=1.0; } } } } }
@@ -192,8 +192,10 @@
     }
     function adShow(kind,onReward,onFail){ try{ if(root.AdAdapter&&root.AdAdapter.isReal&&root.AdAdapter.isReal()&&root.AdAdapter.showRewarded){ root.AdAdapter.showRewarded(kind,{onReward:onReward,onFail:onFail}); } else { onReward(); } }catch(e){ onFail&&onFail(); } }
     function requestRevive(onFailStay){ adShow('revive',function(){ S.reviveUsed=true; S.player.hp=Math.floor(S.player.maxHp*0.5); S.state='playing'; }, function(){ onFailStay&&onFailStay(); }); }
-    function requestDouble(){ adShow('double',function(){ if(!S.doubled){S.doubled=true;S.coins*=2;} finishRun(); }, function(){ finishRun(); }); }
-    function finishRun(){ S.meta.totalExp+=S.coins; var lv=Math.floor(S.meta.totalExp/100); S.meta.pts+=Math.max(0,lv-S.meta.level); S.meta.level=lv; persist(); S.state='settle'; }
+    function addExp(n){ S.meta.totalExp=(S.meta.totalExp||0)+Math.max(0,(n|0)); var _lv=Math.floor(S.meta.totalExp/100); S.meta.pts=(S.meta.pts||0)+Math.max(0,_lv-(S.meta.level||0)); S.meta.level=_lv; persist(); }
+    function bankBase(){ if(S.banked) return; S.banked=true; addExp(S.baseCoins||0); }
+    function requestDouble(){ adShow('double',function(){ if(!S.doubled){ S.doubled=true; addExp(S.baseCoins||0); S.coins=(S.baseCoins||0)*2; } finishRun(); }, function(){ finishRun(); }); }
+    function finishRun(){ bankBase(); S.state='settle'; }
     function persist(){ try{ store.storage.setItem('xxl_meta', JSON.stringify(S.meta)); }catch(e){} }
     function spendTalent(key){ if(!S.meta.talents) return false; if((S.meta.pts||0)<=0) return false; if(['hp','atk','spd','fire'].indexOf(key)<0) return false; S.meta.talents[key]=(S.meta.talents[key]||0)+1; S.meta.pts--; persist(); return true; }
     function restart(){ persist(); S.state='menu'; }

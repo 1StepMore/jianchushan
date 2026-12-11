@@ -75,7 +75,7 @@
   Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); eng.startRun(_baseSel[id]); syncUI(); }; });
   if($('start')) $('start').onclick=function(){ unlockAudio(); eng.startRun('剑'); syncUI(); };
   $('revive').onclick=function(){ eng.requestRevive(function(){ /* 广告失败留在 dead */ syncUI(); }); };
-  $('giveup').onclick=function(){ eng.S.state='settle'; syncUI(); };
+  $('giveup').onclick=function(){ if(eng.finishRun) eng.finishRun(); else eng.S.state='settle'; syncUI(); };
   $('double').onclick=function(){ eng.requestDouble(); };
   $('again').onclick=function(){ eng.restart(); syncUI(); };
 
