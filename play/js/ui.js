@@ -41,8 +41,9 @@
     var tip=document.createElement('div'); tip.style.cssText='width:100%;text-align:center;color:#ffe066;font:bold 13px "Courier New",monospace;margin:0 0 6px'; tip.textContent='选 '+picksNeeded+' 张'+(picksNeeded===1?'（看广告可多选1）':''); box.appendChild(tip);
     eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=RC[u.rarity]||'#e6e6e6'; b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id);
       b.onclick=function(){ var idx=eng.S.pending.indexOf(u); if(idx<0) return; eng.applyUpgrade(idx); picksNeeded--; if(picksNeeded<=0){ eng.endLevel(); picksNeeded=1; syncUI(); } else { renderCards(); } }; box.appendChild(b); });
-    if(picksNeeded===1 && !adUsed && eng.S.pending.length>1){
-      var ad=document.createElement('button'); ad.className='card'; ad.style.cssText='border-color:#ff9a3c;color:#ff9a3c;box-shadow:0 0 0 2px #ff9a3c,4px 4px 0 #0a0e14'; ad.textContent='📺 看广告 · 多选 1 张';
+    var _isWeap = eng.S.pending.some(function(u){ return u.kind==='addslot' || u.kind==='evolve'; });
+    if(picksNeeded===1 && !adUsed && eng.S.pending.length>1 && !_isWeap){
+      var ad=document.createElement('button'); ad.className='card'; ad.style.cssText='border-color:#5fd0ff;color:#5fd0ff;box-shadow:0 0 0 2px #5fd0ff,4px 4px 0 #0a0e14'; ad.textContent='📺 看广告 · 多选 1 张';
       ad.onclick=function(){ function grant(){ adUsed=true; picksNeeded=2; renderCards(); } if(window.AdAdapter&&window.AdAdapter.isReal&&window.AdAdapter.isReal()&&window.AdAdapter.showRewarded){ window.AdAdapter.showRewarded('pick2',{onReward:grant,onFail:function(){}}); } else { grant(); } };
       box.appendChild(ad);
     }
