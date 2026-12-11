@@ -33,12 +33,17 @@
   <div id="menu" class="overlay show">
     <h2>仙侠 Roguelike</h2>
     <div class="muted">竖屏垂直切片 · 试用核心循环</div>
-    <button id="start" class="btn">开始游戏</button>
+    <div style="display:flex;gap:8px;justify-content:center;margin:10px 0">
+      <button id="baseSword" class="btn">🗡 剑</button>
+      <button id="baseFu" class="btn">📜 符</button>
+      <button id="baseLing" class="btn">👻 灵</button>
+    </div>
+    <div class="muted" style="font-size:12px">开局选一系基础武器 · 每5级补槽/进化 · 上限3把</div>
     <div class="muted">WASD/方向键 或 触摸拖动移动 · 自动攻击</div>
   </div>
 
   <div id="levelup" class="overlay">
-    <h2>突破！三选一</h2>
+    <h2>突破！选择</h2>
     <div id="cards"></div>
   </div>
 
