@@ -32,11 +32,10 @@
     // —— 流派词条：暴击流 / 状态流（直伤=物魔元素已有 t_*，此处补暴击与DoT）——
     {id:'cr_chance', build:'暴击', rarity:'blue', label:'暴击率 +8%',        apply:function(p){ p.critChance=Math.min(0.9,(p.critChance||0)+0.08); }},
     {id:'cr_dmg',    build:'暴击', rarity:'purple',label:'暴击伤害 +30%',     apply:function(p){ p.critMult=(p.critMult||1.6)+0.30; }},
-    {id:'dot_amp',   build:'状态', rarity:'green', label:'状态伤害(流/毒/烧) +20%', apply:function(p){ p.buff.dot=(p.buff.dot||0)+0.20; }},
-    {id:'poison_hit',build:'状态', rarity:'blue',  label:'攻击附加剧毒(每秒毒伤)', apply:function(p){ p.poisonHit=true; }}
+    {id:'dot_amp',   build:'状态', rarity:'green', label:'状态伤害(流/毒/烧) +20%', apply:function(p){ p.buff.dot=(p.buff.dot||0)+0.20; }}
   ];
   // 升级出现权重（平衡：多一道剑气+50% 边际过高→权重1最稀有；伤害/攻击向常规）
-  var UPW={sw_dmg:5, sw_fire:3, sw_multi:1, au_hp:4, au_dr:4, au_regen:3, mo_speed:4, mo_small:3, mo_fire:4, su_summon:4, or_homing:1, or_reflect:1, sw_pierce:2, fu_pow:5, fu_fe:3, fu_cd:3, li_pow:5, li_spd:3, li_hp:2, cr_chance:3, cr_dmg:2, dot_amp:4, poison_hit:3};
+  var UPW={sw_dmg:5, sw_fire:3, sw_multi:1, au_hp:4, au_dr:4, au_regen:3, mo_speed:4, mo_small:3, mo_fire:4, su_summon:4, or_homing:1, or_reflect:1, sw_pierce:2, fu_pow:5, fu_fe:3, fu_cd:3, li_pow:5, li_spd:3, li_hp:2, cr_chance:3, cr_dmg:2, dot_amp:4};
   function enemyStats(type, base) {
     if (type==='tree')   return { r:17, hp: base*1.6, dmg:15, speed:26 };
     if (type==='spirit') return { r:11, hp: base*0.7, dmg:10, speed:84 };
@@ -84,7 +83,7 @@
     function spawnElite(DPS){ var p=edgePos(); var _coeff=(cfg.EHP_DPS||0.05)+((cfg.STAGE||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var base=cfg.EHP0+_coeff*(DPS||10); var st=enemyStats('elite', base);
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0,slamCd:2.5 }); markSeen('elite'); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
-    function applyStatus(e,st){ if(!e||!st) return; if(st.burn){ e.burn=Math.max(e.burn||0,st.burn); e.burnDps=Math.max(e.burnDps||0,st.burnDps||5); } if(st.poison){ e.poison=Math.max(e.poison||0,st.poison); e.poisonDps=Math.max(e.poisonDps||0,st.poisonDps||5); } if(st.slow){ e.slow=Math.max(e.slow||0,st.slow); } if(st.stun){ e.stun=Math.max(e.stun||0,st.stun); } }
+    function applyStatus(e,st){ if(!e||!st) return; if(st.burn){ e.burn=Math.max(e.burn||0,st.burn); e.burnDps=Math.max(e.burnDps||0,st.burnDps||5); } if(st.poison){ e.poison=Math.max(e.poison||0,st.poison); e.poisonDps=Math.max(e.poisonDps||0,st.poisonDps||5); } if(st.slow){ e.slow=Math.max(e.slow||0,st.slow); } if(st.freeze){ e.freeze=Math.max(e.freeze||0,st.freeze); } if(st.stun){ e.stun=Math.max(e.stun||0,st.stun); } }
     function enemyHit(en,dmg,canCrit){ if(!en) return; var p=S.player; if(canCrit && p && Math.random()<(p.critChance||0)) dmg*=(p.critMult||1.6); en.hp-=dmg; if(canCrit && p && p.poisonHit) applyStatus(en,{poison:3,poisonDps:p.atk*0.3}); }
     function aoe(X,Y,R,dmg,status,TS,TE,excl){ var m=calcMult(TS!=null?TS:curSys, TE!=null?TE:curElem); for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; if(en===excl) continue; if(Math.hypot(en.x-X,en.y-Y)<=R+en.r){ enemyHit(en,dmg*m,true); if(status) applyStatus(en,status); if(en.hp<=0) killEnemy(en); } } }
     function hurtPlayer(dmg){ var p=S.player; if(!p) return; p.hp-=dmg*(1-(p.dmgReduce||0)); p.flashT=0.15; }
@@ -97,7 +96,7 @@
       jujian:{name:'巨剑',sys:'剑',baseCd:1.7,dmgMul:3.0,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; var a=Math.atan2(ne.y-p.y,ne.x-p.x); S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(a)*600,ty:p.y+Math.sin(a)*600,dmg:p.atk*3,speed:280,life:2.5,kind:'greatsword',aoe:70,bleed:p.atk*0.8}); }},
       jianren:{name:'剑刃',sys:'剑',baseCd:0.55,dmgMul:1.2,fire:function(p){ aoe(p.x,p.y,82,p.atk*1.2,{burn:2,burnDps:p.atk*0.3}); S.beams.push({x:p.x,y:p.y,r:82,life:0.16,kind:'slash'}); }},
       firefu:{name:'火符',sys:'符',baseCd:1.4,dmgMul:1.0,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; S.zones.push({x:ne.x,y:ne.y,r:58,life:3.0,tick:0,dmg:p.atk*0.5,status:{burn:2.5,burnDps:p.atk*0.5},kind:'fire'}); }},
-      waterfu:{name:'水符',sys:'符',baseCd:1.6,dmgMul:2.4,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; aoe(ne.x,ne.y,92,p.atk*2.4,{slow:2.5}); S.beams.push({x:ne.x,y:ne.y,r:92,life:0.4,kind:'water'}); }},
+      waterfu:{name:'水符',sys:'符',baseCd:1.6,dmgMul:2.4,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; aoe(ne.x,ne.y,92,p.atk*2.4,{slow:2.5,freeze:1.2}); S.beams.push({x:ne.x,y:ne.y,r:92,life:0.4,kind:'water'}); }},
       windfu:{name:'风符',sys:'符',baseCd:0.9,dmgMul:0.7,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; var a=Math.atan2(ne.y-p.y,ne.x-p.x); for(var k=-1;k<=1;k++){ S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(a+k*0.2)*520,ty:p.y+Math.sin(a+k*0.2)*520,dmg:p.atk*0.7,speed:540,life:1.2,kind:'wind',knock:14}); } }},
       earthfu:{name:'土符',sys:'符',baseCd:2.0,dmgMul:2.8,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; aoe(ne.x,ne.y,72,p.atk*2.8,{stun:1.2}); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.3,kind:'earth'}); }},
       thunderfu:{name:'雷符',sys:'符',baseCd:1.5,dmgMul:2.1,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; var chain=[ne],cur=ne; for(var c=0;c<3;c++){ var nx=null,nd=190; for(var i=0;i<S.enemies.length;i++){ var en=S.enemies[i]; if(chain.indexOf(en)>=0) continue; var d=Math.hypot(en.x-cur.x,en.y-cur.y); if(d<nd){nd=d;nx=en;} } if(!nx)break; chain.push(nx); cur=nx; } for(var j=0;j<chain.length;j++){ var e2=chain[j]; enemyHit(e2,p.atk*2.1*calcMult('符','thunder'),true); S.beams.push({x1:(j?chain[j-1].x:p.x),y1:(j?chain[j-1].y:p.y),x2:e2.x,y2:e2.y,life:0.2,kind:'thunder'}); if(e2.hp<=0) killEnemy(e2); } }},
@@ -190,7 +189,7 @@
         var spd=e.speed*((e.slow>0)?0.4:1); if(e.slow>0) e.slow-=dt;
         var ex=p.x-e.x, ey=p.y-e.y, d=Math.hypot(ex,ey)||1;
         if(e.type==='boss'){ var spd2=e.speed; e.x+=ex/d*spd2*dt; e.y+=ey/d*spd2*dt; if(e.hp/e.maxHp<0.5) e.phase=2; e.skillCd=(e.skillCd||0)-dt; if(e.skillCd<=0){ e.skillCd=(e.phase===2?2.0:3.2); bossSkill(e,p); } }
-        else if(e.stun>0){ e.stun-=dt; }
+        else if(e.stun>0||e.freeze>0){ if(e.stun>0)e.stun-=dt; if(e.freeze>0){ e.freeze-=dt; } }
         else if(e.type==='archer'){ if(d>200){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } else if(d<150){ e.x-=ex/d*spd*0.7*dt; e.y-=ey/d*spd*0.7*dt; } e.shootCd=(e.shootCd||0)-dt; if(e.shootCd<=0 && d<270){ e.shootCd=1.3; var tn=d||1; S.eproj.push({x:e.x,y:e.y,vx:ex/tn*180,vy:ey/tn*180,dmg:e.dmg,life:2.2}); } }
         else if(e.type==='elite'){ if(d>e.r+p.r+4){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } e.slamCd=(e.slamCd||2.5)-dt; if(e.slamCd<=0 && d<175){ e.slamCd=3.4; hurtPlayer(e.dmg*1.6); S.beams.push({x:e.x,y:e.y,r:120,life:0.4,kind:'earth'}); } }
         else { e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; }
@@ -207,7 +206,7 @@
         if(od<p.r+12){ S.exp+=ob.v; S.orbs.splice(oi,1); if(S.state==='playing' && S.exp>=expNeed()){ S._need=expNeed(); S.pending=rollUpgrades(); S.state='levelup'; } } }
       for(var ci=0;ci<S.companions.length;ci++){ var c=S.companions[ci]; if(c.x===undefined){ c.x=p.x+40; c.y=p.y; } c.cd=(c.cd||0)-dt;
         if(c.type==='beast'||c.type==='pet'){ var be=nearestEnemy(c.x,c.y); if(be){ var ang=Math.atan2(be.y-c.y,be.x-c.x); var sp=(c.type==='pet'?120:150); c.x+=Math.cos(ang)*sp*dt; c.y+=Math.sin(ang)*sp*dt; if(Math.hypot(be.x-c.x,be.y-c.y)<be.r+16 && c.cd<=0){ enemyHit(be,p.atk*(c.type==='pet'?0.7:1.35)*calcMult('灵'),true); if(c.type==='pet') aoe(be.x,be.y,50,p.atk*0.6,null,'灵',null,be); c.cd=(c.type==='pet'?0.6:0.5)/(p.compSpd||1); if(be.hp<=0) killEnemy(be); } } }
-        else { c.angle+=dt*1.6; c.x=p.x+Math.cos(c.angle)*60; c.y=p.y+Math.sin(c.angle)*60; if(c.cd<=0){ curSys='灵'; curElem=(S.player.compElem||null); if(c.type==='tree'){ aoe(c.x,c.y,82,p.atk*1.6,{slow:2}); c.cd=1.2/(p.compSpd||1); } else { var ne=nearestEnemy(c.x,c.y); if(ne){ aoe(ne.x,ne.y,72,p.atk*1.3, S.player.compElem?{burn:2,burnDps:p.atk*0.4}:null); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.25,kind:'thunder'}); c.cd=1.0/(p.compSpd||1); } } } } }
+        else { c.angle+=dt*1.6; c.x=p.x+Math.cos(c.angle)*60; c.y=p.y+Math.sin(c.angle)*60; if(c.cd<=0){ curSys='灵'; curElem=(S.player.compElem||null); if(c.type==='tree'){ aoe(c.x,c.y,82,p.atk*1.6,{poison:3,poisonDps:p.atk*0.4}); c.cd=1.2/(p.compSpd||1); } else { var ne=nearestEnemy(c.x,c.y); if(ne){ aoe(ne.x,ne.y,72,p.atk*1.3, S.player.compElem?{burn:2,burnDps:p.atk*0.4}:null); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.25,kind:'thunder'}); c.cd=1.0/(p.compSpd||1); } } } } }
       // 武器系统：遍历 3 槽，各槽按(基础/进化后)武器开火
       for(var wi=0;wi<(p.slots||[]).length;wi++){ var sl=p.slots[wi]; var aid=sl.evo||BASEMAP[sl.base]; var wd=WEAPONS[aid]; if(!wd) continue; sl.t=(sl.t||0)+dt;
         var wcd=wd.baseCd/((p.atkSpd||1)*(wd.sys==='剑'?(p.swordSpd||1):1)*((wd.sys==='符')?(p.talismanSpd||1):1));
