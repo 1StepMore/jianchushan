@@ -232,7 +232,7 @@
     function rerollLevel(){ if(S.state==='levelup'){ S.pending=rollUpgrades(); } }
     function banUpgrade(id){ if(!id) return; if(!S.banned) S.banned={}; S.banned[id]=1; for(var i=S.pending.length-1;i>=0;i--){ if(S.pending[i].id===id) S.pending.splice(i,1); } if(S.pending.length===0) S.pending=rollUpgrades(); }
     function onDeath(){ S.state='dead'; S.baseCoins=10+Math.floor(S.time)*2+S.kills*3; S.coins=S.baseCoins; }
-    function tick(dt, input){
+    function tick(dt, input){ var _caps={beams:200,projectiles:80,dmgs:60,eproj:60,orbs:120,zones:40}; for(var _k in _caps){ var _arr=S[_k]; if(_arr && _arr.length>_caps[_k]) _arr.splice(0,_arr.length-_caps[_k]); }
       if(S.state!=='playing') return; input=input||{}; dt=Math.min(dt,0.05); S.time+=dt;
       if(S.shake>0)S.shake=Math.max(0,S.shake*Math.pow(0.0008,dt)); if(S.dmgs){ for(var _dm=S.dmgs.length-1;_dm>=0;_dm--){ var _d=S.dmgs[_dm]; _d.life-=dt; _d.y-=34*dt; if(_d.life<=0)S.dmgs.splice(_dm,1); } }
       var p=S.player; var _dotAmp=1+((p.buff&&p.buff.dot)||0);
