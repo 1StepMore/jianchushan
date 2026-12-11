@@ -43,7 +43,7 @@
     if (stick && p) { var _sdx=stick.x-stick.ox,_sdy=stick.y-stick.oy,_sm=Math.hypot(_sdx,_sdy); if(_sm>10){ var _nx=_sdx/_sm,_ny=_sdy/_sm; if(_nx>0.38)inp.right=1; if(_nx<-0.38)inp.left=1; if(_ny>0.38)inp.down=1; if(_ny<-0.38)inp.up=1; } }
     return inp;
   }
-  function show(id){ ['menu','levelup','dead','settle','pause','tut'].forEach(function(k){ $(k).classList.toggle('show', k===id); }); }
+  function show(id){ ['menu','levelup','dead','settle','pause','tut','ach'].forEach(function(k){ $(k).classList.toggle('show', k===id); }); }
   var lastLevelupState = null, prevState=null;
   function statsHtml(){ var S=eng.S; var t=Math.floor(S.time||0); return '⏱ '+(Math.floor(t/60))+':'+('0'+(t%60)).slice(-2)+' · ☠ '+(S.kills||0)+' · Lv'+(S.level||1)+' · 第'+(S.stage||1)+'关<br>攻击 '+(Math.round((S.player&&S.player.atk)||0))+' · 本局金币 💰'+(S.runCoins||0); }
   function syncUI(){
@@ -85,7 +85,7 @@
     if(!_isWeap && eng.S.pending.length>1){ var rb=document.createElement('button'); rb.className='card'; rb.style.cssText='border-color:#b06bff;color:#b06bff;box-shadow:0 0 0 2px #b06bff,4px 4px 0 #0a0e14'; rb.textContent='🎲 重roll 换一批'; rb.onclick=function(){ eng.rerollLevel(); renderCards(); }; box.appendChild(rb); }
   }
   var _baseSel={baseSword:'剑',baseFu:'符',baseLing:'灵'};
-  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); window.__lastBase=_baseSel[id]; eng.startRun(_baseSel[id]); if(localStorage.getItem('xxl_tut')!=='1'){ eng.S.state='tut'; } syncUI(); }; });
+  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); window.__lastBase=_baseSel[id]; eng.startRun(_baseSel[id], localStorage.getItem('xxl_diff')||'normal', (typeof _char!=='undefined'?_char:'swordsman')); if(localStorage.getItem('xxl_tut')!=='1'){ eng.S.state='tut'; } syncUI(); }; });
   var _tutS=$('tutStart'); if(_tutS) _tutS.onclick=function(){ localStorage.setItem('xxl_tut','1'); eng.S.state='playing'; syncUI(); };
   var _pb=$('pauseBtn'); if(_pb) _pb.onclick=function(){ if(eng.S.state==='playing'){ eng.S.state='paused'; syncUI(); } };
   var _rs=$('resume'); if(_rs) _rs.onclick=function(){ eng.S.state='playing'; syncUI(); };
@@ -94,6 +94,15 @@
   var _sf=$('sfxToggle'); if(_sf){ _sf.textContent='音效：'+(muted?'关':'开'); _sf.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); _sf.textContent='音效：'+(muted?'关':'开'); }; }
   var _shk=$('shakeToggle'); if(_shk){ var _so=localStorage.getItem('xxl_shake')!=='0'; _shk.textContent='震动：'+(_so?'开':'关'); _shk.onclick=function(){ var on=localStorage.getItem('xxl_shake')!=='0'; on=!on; localStorage.setItem('xxl_shake',on?'1':'0'); _shk.textContent='震动：'+(on?'开':'关'); }; }
   var _db=$('dashBtn'); if(_db) _db.onclick=function(){ eng.dash(); };
+  var _diffActive=localStorage.getItem('xxl_diff')||'normal'; var _char='swordsman';
+  function paintDiff(){ var a=$('diffNormal'),b=$('diffHard'); if(a&&b){ a.style.opacity=(_diffActive==='normal'?'1':'0.55'); b.style.opacity=(_diffActive==='hard'?'1':'0.55'); } }
+  if($('diffNormal')) $('diffNormal').onclick=function(){ _diffActive='normal'; eng.setDiff('normal'); localStorage.setItem('xxl_diff','normal'); paintDiff(); };
+  if($('diffHard')) $('diffHard').onclick=function(){ _diffActive='hard'; eng.setDiff('hard'); localStorage.setItem('xxl_diff','hard'); paintDiff(); };
+  paintDiff();
+  function paintChars(){ var row=$('charRow'); if(!row) return; row.innerHTML=''; eng.charsList().forEach(function(c){ var b=document.createElement('button'); b.className='btn sm'; b.style.cssText='min-width:0;padding:5px 10px;font-size:11px;'+(c.unlock?'':'opacity:.45'); b.textContent=(c.unlock?'':'🔒')+c.name; b.title=c.desc; if(!c.unlock) b.disabled=true; b.onclick=function(){ _char=c.id; paintChars(); }; if(_char===c.id&&c.unlock) b.style.outline='2px solid #ffe066'; row.appendChild(b); }); }
+  paintChars();
+  if($('achBtn')) $('achBtn').onclick=function(){ var L=eng.achList(); var g=L.filter(function(a){return a.got;}).length; $('achList').innerHTML=L.map(function(a){ return '<div style="margin:3px 0;color:'+(a.got?'#8affc1':'#6b7a88')+'">'+(a.got?'✅':'🔒')+' '+a.name+' — <span style="font-size:11px">'+a.desc+'</span></div>'; }).join('')+'<div style="margin-top:8px;color:#ffe066">已解锁 '+g+'/'+L.length+'</div>'; show('ach'); };
+  if($('achClose')) $('achClose').onclick=function(){ show('menu'); };
   if($('start')) $('start').onclick=function(){ unlockAudio(); eng.startRun('剑'); syncUI(); };
   $('revive').onclick=function(){ eng.requestRevive(function(){ /* 广告失败留在 dead */ syncUI(); }); };
   $('giveup').onclick=function(){ if(eng.finishRun) eng.finishRun(); else eng.S.state='settle'; syncUI(); };
@@ -267,6 +276,7 @@
       ptxt('💰 '+(S.runCoins||0), CONFIG.W-64, ey+19, '#ffd24a');
     }
     if(S.player){ var _hr=(S.player.hp/S.player.maxHp); if(_hr<0.3){ ctx.save(); ctx.globalAlpha=(0.14+0.12*Math.sin(performance.now()/180))*(1-_hr/0.3); ctx.fillStyle='#ff2a2a'; var _vb=14; ctx.fillRect(0,0,CONFIG.W,_vb); ctx.fillRect(0,CONFIG.H-_vb,CONFIG.W,_vb); ctx.fillRect(0,0,_vb,CONFIG.H); ctx.fillRect(CONFIG.W-_vb,0,_vb,CONFIG.H); ctx.restore(); } }
+    if(S.achToast && S.achToast.life>0){ S.achToast.life-=0.016; ctx.save(); ctx.globalAlpha=Math.min(1,S.achToast.life); ctx.fillStyle='#ffe066'; ctx.font='bold 15px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('🏆 成就解锁：'+S.achToast.n, CONFIG.W/2, 120); ctx.textAlign='left'; ctx.restore(); }
   }
   var last=performance.now();
   var _prevBossIntro=0,_lastKills=0,_lastHit=0;

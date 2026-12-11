@@ -55,6 +55,7 @@
       meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0,spd:0,fire:0} } };
     try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = JSON.parse(raw); } catch(e){} S.meta.talents=S.meta.talents||{hp:0,atk:0,spd:0,fire:0}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]==null) S.meta.talents[k]=0; }); if(S.meta.pts==null)S.meta.pts=0;
     if(!S.meta.tree){ S.meta.tree={}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]) S.meta.tree[k]=S.meta.talents[k]; }); }
+    S.meta.ach=S.meta.ach||{}; S.meta.stats=S.meta.stats||{kills:0,victories:0}; S.meta.diff=S.meta.diff||'normal';
     var TALENT_TREE=[
       {id:'hp',name:'体魄',desc:'生命+20',req:[],max:6,effect:function(p,n){p.maxHp+=20*n;}},
       {id:'atk',name:'锋锐',desc:'攻击+3',req:[],max:6,effect:function(p,n){p.atk+=3*n;}},
@@ -75,22 +76,26 @@
       S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.boss=null; S.bossIntro=0; S._need=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
       S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.runCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false; S.banked=false; S.banned={}; S.stage=1; S.adShown=0; S.dmgs=[]; S.shake=0; S.hitstop=0;
     }
-    function startRun(base){ resetPlayer(); addSlot(base||'剑'); S.state='playing'; }
+    function startRun(base,diff,char){ resetPlayer(); S.diff=diff||S.meta.diff||'normal'; S.char=char||'swordsman'; S._dm = (S.diff==='hard')?{hp:1.35,dmg:1.25,spd:1.08}:{hp:1,dmg:1,spd:1};
+      if(S.char==='fushi') S.player.buff.talisman=(S.player.buff.talisman||0)+0.08;
+      else if(S.char==='lingmei'){ S.player.compSpd=(S.player.compSpd||1)*1.15; S.player.buff.spirit=(S.player.buff.spirit||0)+0.05; }
+      else S.player.buff.sword=(S.player.buff.sword||0)+0.05;
+      addSlot(base||'剑'); S.state='playing'; }
     function expNeed(){ return 18 + S.level*14; }
     function markSeen(t){ if(!t) return; if(!S.meta.bestiary) S.meta.bestiary={}; if(!S.meta.bestiary[t]){ S.meta.bestiary[t]=1; persist(); } }
     function edgePos(){ var s=Math.floor(Math.random()*4),x,y;
       if(s===0){x=Math.random()*cfg.W;y=-24;} else if(s===1){x=cfg.W+24;y=Math.random()*cfg.H;}
       else if(s===2){x=Math.random()*cfg.W;y=cfg.H+24;} else {x=-24;y=Math.random()*cfg.H;} return {x:x,y:y}; }
     function spawnEnemy(DPS,phase){ DPS=DPS||10; var t=Math.random(); var type; if(phase>=1){ type = t<0.4?'wolf':(t<0.62?'tree':(t<0.82?'spirit':'archer')); } else { type = t<0.5?'wolf':(t<0.8?'tree':'spirit'); }
-      var _coeff=(cfg.EHP_DPS||0.05)+(((S.stage)||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var hp=cfg.EHP0+_coeff*DPS; var st=enemyStats(type,hp); var p=edgePos();
-      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:type }); markSeen(type); }
+      var _coeff=(cfg.EHP_DPS||0.05)+(((S.stage)||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var hp=cfg.EHP0+_coeff*DPS; var st=enemyStats(type,hp); var p=edgePos(); var _dm=S._dm||{hp:1,dmg:1,spd:1}; var _h2=st.hp*_dm.hp;
+      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:_h2,maxHp:_h2,dmg:st.dmg*_dm.dmg,speed:st.speed*_dm.spd,type:type }); markSeen(type); }
     function spawnBoss(DPS){ var p={x:cfg.W/2,y:96}; var st=enemyStats('boss', 1); var _hp;
       var _stage=(S.stage||1);
       if(cfg.BOSS_MODE==='decoupled'){
         var _refD=(cfg.BOSS_REF_D||150)*Math.pow(1+(cfg.BOSS_RAMP||0), _stage-1);
         var _ttk=(_stage%5===0)?(cfg.BOSS_TTK_MILE||55):(cfg.BOSS_TTK_TGT||45);
-        _hp=_ttk*_refD*(cfg.BOSS_K_REF||0.6);
-      } else { var _base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); _hp=enemyStats('boss', _base*cfg.BOSS_HP_MUL).hp; }
+        _hp=_ttk*_refD*(cfg.BOSS_K_REF||0.6)*(S._dm?S._dm.hp:1);
+      } else { var _base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); _hp=enemyStats('boss', _base*cfg.BOSS_HP_MUL).hp*(S._dm?S._dm.hp:1); }
       if(_stage>=2) _hp*=1.4;
       var b={ x:p.x,y:p.y,r:st.r,hp:_hp,maxHp:_hp,dmg:st.dmg*(_stage>=2?1.2:1),speed:st.speed,type:'boss', skillCd:2.6, phase:1, skillN:0, name:(_stage>=2?'妖王·噬雷':'妖王·赤炎') };
       S.enemies.push(b); S.boss=b; markSeen('boss'); }
@@ -104,9 +109,9 @@
       if(k===1){ var an=Math.atan2(pp.y-e.y,pp.x-e.x); S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*250,vy:Math.sin(an)*250,dmg:e.dmg*1.6,life:3.2}); S.beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(an)*300,y2:e.y+Math.sin(an)*300,life:0.35,kind:'thunder'}); }
       else if(k===2){ if(S.enemies.length<14){ for(var i2=0;i2<3;i2++){ spawnEnemy(80, 1); } } }
       else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<210){ hurtPlayer(e.dmg*2.0); } S.beams.push({x:e.x,y:e.y,r:130,life:0.5,kind:'earth'}); } }
-    function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3+(S.runCoins||0); S.coins=S.baseCoins; bankBase(); }
+    function victory(){ S.state='victory'; S.meta.stats.victories=(S.meta.stats.victories||0)+1; if(S.diff==='hard') S._hardWin=true; persist(); S.baseCoins=40+Math.floor(S.time)+S.kills*3+(S.runCoins||0); S.coins=S.baseCoins; bankBase(); }
     function spawnElite(DPS){ var p=edgePos(); var _coeff=(cfg.EHP_DPS||0.05)+(((S.stage)||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var base=cfg.EHP0+_coeff*(DPS||10); var st=enemyStats('elite', base);
-      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0,slamCd:2.5 }); markSeen('elite'); }
+      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp*(S._dm?S._dm.hp:1),maxHp:st.hp*(S._dm?S._dm.hp:1),dmg:st.dmg*(S._dm?S._dm.dmg:1),speed:st.speed*(S._dm?S._dm.spd:1),type:'elite',shootCd:0,slamCd:2.5 }); markSeen('elite'); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
     function applyStatus(e,st){ if(!e||!st) return; var _cap=(S.player&&S.player.dotCap)||5; var _step=(S.player&&S.player.dotFast)?2:1; if(st.bleed){ e.bleedStk=Math.min(_cap,(e.bleedStk||0)+_step); e.bleedPer=st.bleedDps||5; e.bleedDps=e.bleedPer*e.bleedStk; e.bleed=Math.max(e.bleed||0,st.bleed); e.physVuln=e.bleedStk*0.04; } if(st.burn){ e.burnStk=Math.min(_cap,(e.burnStk||0)+_step); e.burnPer=st.burnDps||5; e.burnDps=e.burnPer*e.burnStk; e.burn=Math.max(e.burn||0,st.burn); e.magVuln=e.burnStk*0.04; } if(st.poison){ e.poisonStk=Math.min(_cap,(e.poisonStk||0)+_step); e.poisonPer=st.poisonDps||5; e.poisonDps=e.poisonPer*e.poisonStk; e.poison=Math.max(e.poison||0,st.poison); e.allVuln=e.poisonStk*0.03; } if(st.slow){ e.slow=Math.max(e.slow||0,st.slow); } if(st.freeze){ e.freeze=Math.max(e.freeze||0,st.freeze); } if(st.stun){ e.stun=Math.max(e.stun||0,st.stun); } }
     function enemyHit(en,dmg,canCrit,cat){ if(!en) return; var p=S.player; var _crit=false; if(canCrit && p && Math.random()<(p.critChance||0)){ dmg*=(p.critMult||1.6); _crit=true; } if(cat){ var v=1+(en.allVuln||0); if(cat==='phys') v+=(en.physVuln||0); else if(cat==='magic') v+=(en.magVuln||0); dmg*=v; }      if(p&&p.decapi&&en.type==='boss') dmg*=1.25; en.hitT=0.12; en.hp-=dmg; if(S.beams && dmg>1) S.beams.push({x:en.x+(Math.random()*12-6),y:en.y+(Math.random()*12-6),r:7,life:0.12,kind:'hit'}); if(!S.dmgs)S.dmgs=[]; S.dmgs.push({x:en.x+(Math.random()*10-5),y:en.y-6,v:Math.max(1,Math.round(dmg)),crit:_crit,life:0.7}); if(_crit){ S.shake=Math.max(S.shake||0,5); S.hitstop=Math.max(S.hitstop||0,0.04); } if(p&&p.critBoom&&_crit){ for(var _i=0;_i<S.enemies.length;_i++){ var _e=S.enemies[_i]; if(_e!==en && Math.hypot(_e.x-en.x,_e.y-en.y)<45){ enemyHit(_e,dmg*0.4,false,null); if(_e.hp<=0) killEnemy(_e); } } } if(p&&p.execute && en.type!=='boss' && en.hp>0 && en.hp < (en.maxHp||1)*0.15){ en.hp=-1; } }
@@ -191,7 +196,7 @@
       if(!has('or_dc')) arr.push({id:'or_dc',rarity:'orange',unique:true,build:'通',label:'传说·斩首（对Boss+25%）',apply:function(x){x.decapi=true;},_s:['剑','符','灵']});
       arr.sort(function(a,b){ var av=(a._s||[]).some(function(s){return ev[s];})?0:1; var bv=(b._s||[]).some(function(s){return ev[s];})?0:1; return av-bv; });
       return arr; }
-    function killEnemy(e){ var ix=S.enemies.indexOf(e); if(ix<0) return; S.enemies.splice(ix,1); S.kills++; S.shake=Math.max(S.shake||0,6); S.hitstop=Math.max(S.hitstop||0,0.028); for(var _dp=0;_dp<7;_dp++){ S.beams.push({x:e.x+(Math.random()*16-8),y:e.y+(Math.random()*16-8),r:3+Math.random()*3,life:0.3,kind:'death'}); }
+    function killEnemy(e){ var ix=S.enemies.indexOf(e); if(ix<0) return; S.enemies.splice(ix,1); S.kills++; S.meta.stats.kills=(S.meta.stats.kills||0)+1; S.shake=Math.max(S.shake||0,6); S.hitstop=Math.max(S.hitstop||0,0.028); for(var _dp=0;_dp<7;_dp++){ S.beams.push({x:e.x+(Math.random()*16-8),y:e.y+(Math.random()*16-8),r:3+Math.random()*3,life:0.3,kind:'death'}); }
       if(S.player&&S.player.leech&&!S.player.noHeal){ S.player.hp=Math.min(S.player.maxHp,(S.player.hp||0)+S.player.maxHp*0.02); }
       if(S.player&&S.player.reap){ S.player.buff.all=Math.min(0.6,(S.player.buff.all||0)+0.02); }
       if(e.type==='boss'){ S.boss=null; if((S.stage||1)<2){ S.stage=(S.stage||1)+1; S.bossSpawned=false; S.player.hp=Math.min(S.player.maxHp,S.player.hp+S.player.maxHp*0.3); S.bossIntro=1.6; } else { victory(); } return; }
@@ -221,7 +226,7 @@
       // 防"5张全同系"：若5张全是同一武器系，末位替换为通用/身法
       if(out.length===5){ var f=out[0].build; if(_isW(f) && out.every(function(u){return u.build===f;})){ var gen=UPGRADES.filter(function(u){ return u.build&&['体','身法','通'].indexOf(u.build)>=0 && !(u.unique&&S.taken&&S.taken[u.id]); }); if(gen.length) out[4]=gen[Math.floor(Math.random()*gen.length)]; } }
       return out; }
-    function applyUpgrade(i){ var u=S.pending[i]; if(!u) return false;
+    function applyUpgrade(i){ var u=S.pending[i]; if(!u) return false; if(u.rarity==='orange'){ S.player.orangesGot=(S.player.orangesGot||0)+1; }
       if(u.kind==='addslot'){ addSlot(u.base); }
       else if(u.kind==='evolve'){ var _sl=S.player.slots[u.slotIdx]; if(_sl && !_sl.evo) _sl.evo=u.subId; }
       else { u.apply(S.player); if(u.unique && S.taken){ S.taken[u.id]=1; } }
@@ -234,6 +239,7 @@
     function onDeath(){ S.state='dead'; S.baseCoins=10+Math.floor(S.time)*2+S.kills*3+(S.runCoins||0); S.coins=S.baseCoins; }
     function tick(dt, input){ var _caps={beams:200,projectiles:80,dmgs:60,eproj:60,orbs:120,zones:40}; for(var _k in _caps){ var _arr=S[_k]; if(_arr && _arr.length>_caps[_k]) _arr.splice(0,_arr.length-_caps[_k]); }
       if(S.state!=='playing') return; input=input||{}; dt=Math.min(dt,0.05); S.time+=dt;
+      S._achT=(S._achT||0)+dt; if(S._achT>0.5){ S._achT=0; try{ checkAch(); }catch(e){} }
       if(S.shake>0)S.shake=Math.max(0,S.shake*Math.pow(0.0008,dt)); if(S.dmgs){ for(var _dm=S.dmgs.length-1;_dm>=0;_dm--){ var _d=S.dmgs[_dm]; _d.life-=dt; _d.y-=34*dt; if(_d.life<=0)S.dmgs.splice(_dm,1); } }
       var p=S.player; var _dotAmp=1+((p.buff&&p.buff.dot)||0);
       if(p.regen>0 && !p.noHeal) p.hp=Math.min(p.maxHp, p.hp+p.regen*dt); if(p.flashT>0) p.flashT-=dt;
@@ -305,12 +311,25 @@
     function requestDouble(){ adShow('double',function(){ if(!S.doubled){ S.doubled=true; addExp(S.baseCoins||0); S.coins=(S.baseCoins||0)*2; } finishRun(); }, function(){ finishRun(); }); }
     function finishRun(){ bankBase(); S.state='settle'; }
     function persist(){ try{ store.storage.setItem('xxl_meta', JSON.stringify(S.meta)); }catch(e){} }
+    var ACH=[ {id:'a_k10',n:'初出茅庐',d:'累计击杀 10 只'}, {id:'a_k100',n:'百妖斩',d:'累计击杀 100 只'}, {id:'a_k500',n:'千妖辟易',d:'累计击杀 500 只'}, {id:'a_lv10',n:'十级突破',d:'单局达到 10 级'}, {id:'a_lv20',n:'二十级',d:'单局达到 20 级'}, {id:'a_boss',n:'首斩妖王',d:'击败第一关 Boss'}, {id:'a_win',n:'出山',d:'通关（两关）'}, {id:'a_orange',n:'传说在手',d:'拿到任意橙色词条'}, {id:'a_coin',n:'富甲一方',d:'单局金币达 100'}, {id:'a_hard',n:'道心坚定',d:'困难难度通关'} ];
+    function achList(){ return ACH.map(function(a){ return {id:a.id,name:a.n,desc:a.d,got:!!(S.meta.ach&&S.meta.ach[a.id])}; }); }
+    function _achDone(id){ return !!(S.meta.ach&&S.meta.ach[id]); }
+    function checkAch(){ var st=S.meta.stats||{kills:0,victories:0}; var got=false;
+      function u(id,cond){ if(!_achDone(id) && cond){ if(!S.meta.ach) S.meta.ach={}; S.meta.ach[id]=1; var nm=id; for(var i=0;i<ACH.length;i++) if(ACH[i].id===id) nm=ACH[i].n; S.achToast={n:nm,life:2.6}; got=true; } }
+      u('a_k10', st.kills>=10); u('a_k100', st.kills>=100); u('a_k500', st.kills>=500);
+      u('a_lv10',(S.level||1)>=10); u('a_lv20',(S.level||1)>=20);
+      u('a_boss',(S.stage||1)>=2); u('a_win', st.victories>=1);
+      u('a_orange', !!(S.player&&S.player.orangesGot)); u('a_coin',(S.runCoins||0)>=100);
+      u('a_hard', st.victories>=1 && S._hardWin===true);
+      if(got) persist(); }
+    function charsList(){ var st=S.meta.stats||{kills:0,victories:0}; return [ {id:'swordsman',name:'剑客',desc:'剑系伤害 +5%',unlock:true}, {id:'fushi',name:'符师',desc:'符系伤害 +8%',unlock:(st.kills||0)>=50}, {id:'lingmei',name:'灵媒',desc:'灵仆攻速+15% · 灵伤+5%',unlock:(st.victories||0)>=1} ]; }
+    function setDiff(d){ S.meta.diff=(d==='hard'?'hard':'normal'); persist(); }
     function spendTalent(id){ var nd=null; for(var i=0;i<TALENT_TREE.length;i++){ if(TALENT_TREE[i].id===id){ nd=TALENT_TREE[i]; break; } } if(!nd) return false; if((S.meta.pts||0)<=0) return false; if(!S.meta.tree) S.meta.tree={}; var lv=S.meta.tree[id]||0; if(lv>=nd.max) return false; if(!nd.req.every(function(r){ return (S.meta.tree[r.id]||0)>=r.lv; })) return false; S.meta.tree[id]=lv+1; S.meta.pts--; persist(); return true; }
     function talentNodes(){ var tr=S.meta.tree||{}; return TALENT_TREE.map(function(nd){ var lv=tr[nd.id]||0; var ready=(lv<nd.max)&&nd.req.every(function(r){ return (tr[r.id]||0)>=r.lv; }); return {id:nd.id,name:nd.name,desc:nd.desc,level:lv,max:nd.max,ready:ready}; }); }
     function restart(){ persist(); S.state='menu'; }
     function dash(){ var p=S.player; if(!p||S.state!=='playing'||p.dashCd>0) return false; var ddx=p.lastDx||0, ddy=p.lastDy||-1, dl=Math.hypot(ddx,ddy)||1; p.dashDx=ddx/dl; p.dashDy=ddy/dl; p.dashT=0.16; p.invuln=0.35; p.dashCd=2.2; S.beams.push({x:p.x,y:p.y,r:30,life:0.25,kind:'dash'}); return true; }
     return { S:S, get state(){return S.state;}, startRun:startRun, rerollLevel:rerollLevel, banUpgrade:banUpgrade, tick:tick, chooseUpgrade:chooseUpgrade, applyUpgrade:applyUpgrade, endLevel:endLevel, dash:dash,
-      requestRevive:requestRevive, requestDouble:requestDouble, finishRun:finishRun, restart:restart, expNeed:expNeed, spendTalent:spendTalent, talentNodes:talentNodes, _onDeath:onDeath };
+      requestRevive:requestRevive, requestDouble:requestDouble, finishRun:finishRun, restart:restart, expNeed:expNeed, spendTalent:spendTalent, talentNodes:talentNodes, achList:achList, charsList:charsList, setDiff:setDiff, _onDeath:onDeath };
   }
   root.createEngine = createEngine;
 })(typeof window!=='undefined'?window:globalThis);
