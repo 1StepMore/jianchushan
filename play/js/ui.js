@@ -2,7 +2,7 @@
 (function () {
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),bg2:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image()};
-  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.bg2.src='assets/bg2.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice.png'; IMG.fx_fire.src='assets/fx_fire.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth.png'; IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
+  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.bg2.src='assets/bg2.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice_m.png'; IMG.fx_fire.src='assets/fx_fire_m.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth_m.png'; IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
   var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
@@ -219,10 +219,10 @@
       drawEnemyStatus(e);
     });
     ctx.save(); ctx.globalCompositeOperation='lighter';
-    (S.zones||[]).forEach(function(z){ if(z.kind==='fire' && IMG.fx_fire.complete && IMG.fx_fire.naturalWidth){ var _fs=z.r*2.6; ctx.globalAlpha=0.8; ctx.drawImage(IMG.fx_fire, z.x-_fs/2, z.y-_fs/2, _fs, _fs); } });
+    (S.zones||[]).forEach(function(z){ if(z.kind==='fire' && IMG.fx_fire.complete && IMG.fx_fire.naturalWidth){ var _fs=z.r*2.6; ctx.save(); ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.clip(); ctx.globalAlpha=0.8; ctx.drawImage(IMG.fx_fire, z.x-_fs/2, z.y-_fs/2, _fs, _fs); ctx.restore(); } });
     (S.beams||[]).forEach(function(b){
-      if(b.kind==='ice' && IMG.fx_ice.complete && IMG.fx_ice.naturalWidth){ var _is=b.r*2.3; ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*2.2)); ctx.drawImage(IMG.fx_ice, b.x-_is/2, b.y-_is/2, _is, _is); }
-      else if(b.kind==='earth' && IMG.fx_earth.complete && IMG.fx_earth.naturalWidth){ var _es=b.r*2.4; ctx.globalAlpha=Math.max(0,Math.min(0.9,b.life*2.5)); ctx.drawImage(IMG.fx_earth, b.x-_es/2, b.y-_es/2, _es, _es); }
+      if(b.kind==='ice' && IMG.fx_ice.complete && IMG.fx_ice.naturalWidth){ var _is=b.r*2.3; ctx.save(); ctx.beginPath(); ctx.arc(b.x,b.y,b.r*1.15,0,7); ctx.clip(); ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*2.2)); ctx.drawImage(IMG.fx_ice, b.x-_is/2, b.y-_is/2, _is, _is); ctx.restore(); }
+      else if(b.kind==='earth' && IMG.fx_earth.complete && IMG.fx_earth.naturalWidth){ var _es=b.r*2.4; ctx.save(); ctx.beginPath(); ctx.arc(b.x,b.y,b.r*1.05,0,7); ctx.clip(); ctx.globalAlpha=Math.max(0,Math.min(0.9,b.life*2.5)); ctx.drawImage(IMG.fx_earth, b.x-_es/2, b.y-_es/2, _es, _es); ctx.restore(); }
       else if(b.kind==='thunder' && b.x2!==undefined && IMG.fx_lightning.complete && IMG.fx_lightning.naturalWidth){ var _ls=54; ctx.globalAlpha=Math.max(0,Math.min(0.95,b.life*4)); ctx.save(); ctx.translate(b.x2,b.y2); ctx.drawImage(IMG.fx_lightning,-_ls/2,-_ls/2,_ls,_ls); ctx.restore(); }
       else if(b.kind==='death'){ ctx.globalAlpha=Math.max(0,b.life/0.3); ctx.fillStyle='#ffb066'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r*(1+(0.3-b.life)*3),0,7); ctx.fill(); }
     });
