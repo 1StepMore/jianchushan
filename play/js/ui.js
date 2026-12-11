@@ -1,8 +1,8 @@
 /* ui.js — 竖屏 Canvas 渲染 + 输入 + 弹窗（复用 engine + AdAdapter + StorageDriver） */
 (function () {
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image()};
-  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice.png'; IMG.fx_fire.src='assets/fx_fire.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth.png'; IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
+  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),bg2:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image()};
+  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.bg2.src='assets/bg2.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice.png'; IMG.fx_fire.src='assets/fx_fire.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth.png'; IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
   var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
@@ -139,9 +139,18 @@
   function render(){
     var S=eng.S, C=CONFIG.colors;
     ctx.fillStyle=C.bg; ctx.fillRect(0,0,CONFIG.W,CONFIG.H);
-    if(IMG.bg.complete && IMG.bg.naturalWidth){
-      var iw=IMG.bg.naturalWidth, ih=IMG.bg.naturalHeight, sc=Math.max(CONFIG.W/iw,CONFIG.H/ih), dw=iw*sc, dh=ih*sc;
-      ctx.globalAlpha=0.85; ctx.drawImage(IMG.bg,(CONFIG.W-dw)/2,(CONFIG.H-dh)/2,dw,dh); ctx.globalAlpha=1;
+    var _bgImg=((S.stage||1)>=2 && IMG.bg2.complete && IMG.bg2.naturalWidth)?IMG.bg2:IMG.bg;
+    if(_bgImg.complete && _bgImg.naturalWidth){
+      var iw=_bgImg.naturalWidth, ih=_bgImg.naturalHeight, sc=Math.max(CONFIG.W/iw,CONFIG.H/ih), dw=iw*sc, dh=ih*sc;
+      ctx.globalAlpha=((S.stage||1)>=2?0.96:0.85); ctx.drawImage(_bgImg,(CONFIG.W-dw)/2,(CONFIG.H-dh)/2,dw,dh); ctx.globalAlpha=1;
+    }
+    if((S.stage||1)>=2){
+      var _rg=ctx.createRadialGradient(CONFIG.W/2,CONFIG.H*0.72,20,CONFIG.W/2,CONFIG.H*0.72,CONFIG.H*0.6);
+      _rg.addColorStop(0,'rgba(255,110,30,0.11)'); _rg.addColorStop(1,'rgba(255,110,30,0)');
+      ctx.fillStyle=_rg; ctx.fillRect(0,0,CONFIG.W,CONFIG.H);
+      ctx.save(); ctx.globalCompositeOperation='lighter'; var _t=performance.now()/1000;
+      for(var _i=0;_i<20;_i++){ var _ex=((_i*97+_t*22)%CONFIG.W), _ey=CONFIG.H-(((_t*55+_i*67)%CONFIG.H)); ctx.globalAlpha=0.22+0.33*Math.abs(Math.sin(_t*2+_i)); ctx.fillStyle=(_i%3?'#ff7a1e':'#ffd24a'); ctx.fillRect(_ex,_ey,2,2); }
+      ctx.globalAlpha=1; ctx.restore();
     }
     if(S.boss && S.boss.hp>0){ var bw=CONFIG.W-40, bx=20, by=88; var hpr=Math.max(0,S.boss.hp)/S.boss.maxHp;
       ctx.fillStyle='#000'; ctx.fillRect(bx-2,by-2,bw+4,16); ctx.fillStyle='#3a0e0e'; ctx.fillRect(bx,by,bw,12); ctx.fillStyle='#ff4d4d'; ctx.fillRect(bx,by,bw*hpr,12); ctx.strokeStyle='#ffe066'; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,12);
@@ -214,6 +223,15 @@
       var _jg=(S.player.slots||[]).filter(function(s){return s.evo==='jiangang';}).length;
       if(_jg>0){ var _tt=performance.now()/1000, _nn=3+Math.min(3,_jg), _rr=82; for(var _i3=0;_i3<_nn;_i3++){ var _aa=_tt*2.2+_i3*Math.PI*2/_nn, _sx=S.player.x+Math.cos(_aa)*_rr, _sy=S.player.y+Math.sin(_aa)*_rr; if(IMG.sword.complete&&IMG.sword.naturalWidth){ ctx.save(); ctx.translate(_sx,_sy); ctx.rotate(_aa+Math.PI/2); var _hh=22,_ww=_hh*IMG.sword.naturalWidth/IMG.sword.naturalHeight; ctx.drawImage(IMG.sword,-_ww/2,-_hh/2,_ww,_hh); ctx.restore(); } else { ctx.fillStyle='#dfeaff'; ctx.beginPath(); ctx.arc(_sx,_sy,4,0,7); ctx.fill(); } } }
       var _stk=S.player.shieldStacks||0; if(_stk>0){ ctx.save(); for(var _k2=0;_k2<_stk;_k2++){ ctx.globalAlpha=0.30; ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,20+_k2*3,0,7); ctx.stroke(); } ctx.restore(); } if(S.player.shieldFlash>0){ ctx.save(); ctx.globalAlpha=Math.min(0.85,S.player.shieldFlash*2.5); ctx.strokeStyle='#eaffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,24+(0.35-S.player.shieldFlash)*140,0,7); ctx.stroke(); ctx.restore(); } }
+    if((S.stage||1)>=2){ ctx.save();
+      var _gL=ctx.createLinearGradient(0,0,64,0); _gL.addColorStop(0,'rgba(6,5,5,0.88)'); _gL.addColorStop(1,'rgba(6,5,5,0)');
+      ctx.fillStyle=_gL; ctx.fillRect(0,0,64,CONFIG.H);
+      var _gR=ctx.createLinearGradient(CONFIG.W,0,CONFIG.W-64,0); _gR.addColorStop(0,'rgba(6,5,5,0.88)'); _gR.addColorStop(1,'rgba(6,5,5,0)');
+      ctx.fillStyle=_gR; ctx.fillRect(CONFIG.W-64,0,64,CONFIG.H);
+      ctx.fillStyle='#140c0a'; ctx.beginPath(); ctx.moveTo(0,CONFIG.H);
+      for(var _fx2=0;_fx2<=CONFIG.W;_fx2+=26){ ctx.lineTo(_fx2, CONFIG.H-16-((_fx2*7)%14)); }
+      ctx.lineTo(CONFIG.W,CONFIG.H); ctx.closePath(); ctx.fill();
+      ctx.restore(); }
     ctx.restore();
     if (S.player){
       ctx.font='bold 12px "Courier New",monospace'; ctx.textBaseline='alphabetic';
