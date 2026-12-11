@@ -29,7 +29,8 @@
     var st = eng.state;
     if (st==='menu') show('menu');
     else if (st==='dead'){ $('deadCoins').textContent = eng.S.baseCoins; show('dead'); }
-    else if (st==='settle'){ $('settleCoins').textContent = eng.S.coins; show('settle'); }
+    else if (st==='settle'){ var _h=$('settle').querySelector('h2'); if(_h) _h.textContent='本局结算'; $('settleCoins').textContent = eng.S.coins; show('settle'); }
+    else if (st==='victory'){ var _h2=$('settle').querySelector('h2'); if(_h2) _h2.textContent='通关胜利！'; $('settleCoins').textContent = eng.S.coins; show('settle'); }
     else if (st==='levelup'){ if(lastLevelupState!=='levelup'){ renderCards(); } show('levelup'); }
     else show(null);
     lastLevelupState = st;
@@ -67,6 +68,10 @@
       var iw=IMG.bg.naturalWidth, ih=IMG.bg.naturalHeight, sc=Math.max(CONFIG.W/iw,CONFIG.H/ih), dw=iw*sc, dh=ih*sc;
       ctx.globalAlpha=0.85; ctx.drawImage(IMG.bg,(CONFIG.W-dw)/2,(CONFIG.H-dh)/2,dw,dh); ctx.globalAlpha=1;
     }
+    if(S.boss && S.boss.hp>0){ var bw=CONFIG.W-40, bx=20, by=88; var hpr=Math.max(0,S.boss.hp)/S.boss.maxHp;
+      ctx.fillStyle='#000'; ctx.fillRect(bx-2,by-2,bw+4,16); ctx.fillStyle='#3a0e0e'; ctx.fillRect(bx,by,bw,12); ctx.fillStyle='#ff4d4d'; ctx.fillRect(bx,by,bw*hpr,12); ctx.strokeStyle='#ffe066'; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,12);
+      ctx.fillStyle='#ffe066'; ctx.font='bold 12px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText((S.boss.name||'妖王')+'  '+Math.ceil(Math.max(0,S.boss.hp))+'/'+S.boss.maxHp, CONFIG.W/2, by-4); ctx.textAlign='left'; }
+    if(S.bossIntro>0){ ctx.globalAlpha=Math.min(1,S.bossIntro); ctx.fillStyle='#ffe066'; ctx.font='bold 22px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('⚠ 妖王现身',CONFIG.W/2,CONFIG.H*0.38); ctx.textAlign='left'; ctx.globalAlpha=1; }
     S.projectiles.forEach(function(pr){ var ang=Math.atan2(pr.ty-pr.y,pr.tx-pr.x); ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(ang);
       var L=(pr.kind==='greatsword'?22:(pr.kind==='wind'?8:15)), Th=(pr.kind==='greatsword'?6:3);
       ctx.fillStyle=(pr.kind==='wind'?'#bff0ff':(pr.kind==='greatsword'?'#e8eef6':'#cfe0f0'));

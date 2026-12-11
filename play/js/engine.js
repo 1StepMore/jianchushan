@@ -33,7 +33,7 @@
     return { r:14, hp: base, dmg:12, speed:52 }; // wolf
   }
   function createEngine(cfg, store) {
-    var S = { state:'menu', player:null, enemies:[], projectiles:[], companions:[], eproj:[], orbs:[], zones:[], beams:[], taken:{}, lastElite:0,
+    var S = { state:'menu', player:null, enemies:[], projectiles:[], companions:[], eproj:[], orbs:[], zones:[], beams:[], taken:{}, lastElite:0, boss:null, bossIntro:0,
       time:0, kills:0, exp:0, level:1, pending:[], spawnAcc:0, fireAcc:0, coins:0, baseCoins:0,
       reviveUsed:false, doubled:false, bossSpawned:false,
       meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0} } };
@@ -42,7 +42,7 @@
       var maxHp = (cfg.MAXHP0||100) + (S.meta.talents.hp||0)*20;
       var atk = 10 + (S.meta.talents.atk||0)*3;
       S.player = { x:cfg.W/2, y:cfg.H*0.72, r:14, hp:maxHp, maxHp:maxHp, atk:atk, speed:cfg.PSPEED, fireCd:cfg.FIRE_CD, atkCount:1, dmgReduce:0, regen:0, homing:false, reflect:0, atkSpd:1, swordSpd:1, slots:[], buff:{all:0,phys:0,magic:0,sword:0,talisman:0,spirit:0,fire:0,water:0,wind:0,earth:0,thunder:0} };
-      S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
+      S.enemies=[]; S.projectiles=[]; S.companions=[]; S.eproj=[]; S.orbs=[]; S.zones=[]; S.beams=[]; S.taken={}; S.lastElite=0; S.boss=null; S.bossIntro=0; S.time=0; S.kills=0; S.exp=0; S.level=1;
       S.pending=[]; S.spawnAcc=0; S.fireAcc=0; S.coins=0; S.baseCoins=0; S.reviveUsed=false; S.doubled=false; S.bossSpawned=false;
     }
     function startRun(base){ resetPlayer(); addSlot(base||'剑'); S.state='playing'; }
@@ -50,11 +50,17 @@
     function edgePos(){ var s=Math.floor(Math.random()*4),x,y;
       if(s===0){x=Math.random()*cfg.W;y=-24;} else if(s===1){x=cfg.W+24;y=Math.random()*cfg.H;}
       else if(s===2){x=Math.random()*cfg.W;y=cfg.H+24;} else {x=-24;y=Math.random()*cfg.H;} return {x:x,y:y}; }
-    function spawnEnemy(DPS){ DPS=DPS||10; var t=Math.random(); var type = t<0.42?'wolf':(t<0.66?'tree':(t<0.86?'spirit':'archer'));
+    function spawnEnemy(DPS,phase){ DPS=DPS||10; var t=Math.random(); var type; if(phase>=1){ type = t<0.4?'wolf':(t<0.62?'tree':(t<0.82?'spirit':'archer')); } else { type = t<0.5?'wolf':(t<0.8?'tree':'spirit'); }
       var hp=cfg.EHP0+cfg.EHP_DPS*DPS; var st=enemyStats(type,hp); var p=edgePos();
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:type }); }
     function spawnBoss(DPS){ var p=edgePos(); var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('boss', base*cfg.BOSS_HP_MUL);
-      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'boss' }); }
+      var b={ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'boss', skillCd:2.6, phase:1, skillN:0, name:'妖王·赤炎' };
+      S.enemies.push(b); S.boss=b; }
+    function bossSkill(e,pp){ e.skillN=(e.skillN||0)+1; var k=e.skillN%3;
+      if(k===1){ var an=Math.atan2(pp.y-e.y,pp.x-e.x); S.eproj.push({x:e.x,y:e.y,vx:Math.cos(an)*250,vy:Math.sin(an)*250,dmg:e.dmg*1.6,life:3.2}); S.beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(an)*300,y2:e.y+Math.sin(an)*300,life:0.35,kind:'thunder'}); }
+      else if(k===2){ for(var i=0;i<3;i++){ spawnEnemy(e.hp/8, 1); } }
+      else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<200){ aoe(e.x,e.y,130,e.dmg*2.2); } S.beams.push({x:e.x,y:e.y,r:130,life:0.45,kind:'earth'}); } }
+    function victory(){ S.state='victory'; S.baseCoins=40+Math.floor(S.time)+S.kills*3; S.coins=S.baseCoins; }
     function spawnElite(DPS){ var p=edgePos(); var base=cfg.EHP0+cfg.EHP_DPS*(DPS||10); var st=enemyStats('elite', base);
       S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp,maxHp:st.hp,dmg:st.dmg,speed:st.speed,type:'elite',shootCd:0 }); }
     function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
@@ -101,7 +107,8 @@
       arr.sort(function(a,b){ var av=(a._s||[]).some(function(s){return ev[s];})?0:1; var bv=(b._s||[]).some(function(s){return ev[s];})?0:1; return av-bv; });
       return arr; }
     function killEnemy(e){ var ix=S.enemies.indexOf(e); if(ix<0) return; S.enemies.splice(ix,1); S.kills++;
-      S.orbs.push({x:e.x,y:e.y,v:(e.type==='boss'?120:(e.type==='elite'?30:6))}); }
+      if(e.type==='boss'){ S.boss=null; victory(); return; }
+      S.orbs.push({x:e.x,y:e.y,v:(e.type==='elite'?30:6)}); }
     function rollUpgrades(){ var _p=S.player;
       if(S.level%5===0 && S.level>0){
         if(!_p.slots || _p.slots.length<3){ return baseChoiceCards(); }
@@ -135,17 +142,27 @@
       p.x+=dx/len*p.speed*dt; p.y+=dy/len*p.speed*dt;
       p.x=Math.max(p.r,Math.min(cfg.W-p.r,p.x)); p.y=Math.max(p.r,Math.min(cfg.H-p.r,p.y));
       var DPSproxy=0; for(var _i=0;_i<(p.slots||[]).length;_i++){ var _sl=p.slots[_i]; var _aid=_sl.evo||BASEMAP[_sl.base]; var _d=WEAPONS[_aid]; if(!_d) continue; var _ec=_d.baseCd/((p.atkSpd||1)*(_d.sys==='剑'?(p.swordSpd||1):1)); DPSproxy+=(p.atk*_d.dmgMul)*((_aid==='feijian')?(p.atkCount||1):1)/Math.max(0.1,_ec); } DPSproxy=Math.max(DPSproxy,p.atk);
-      if(S.time>=cfg.BOSS_T && !S.bossSpawned){ S.bossSpawned=true; spawnBoss(DPSproxy); }
-      var tgt=cfg.TGT0+(cfg.TGT_MAX-cfg.TGT0)*Math.min(1,S.time/cfg.TGT_RAMP);
-      S.spawnAcc+=dt; var capRate=8;
-      while(S.enemies.length<tgt && S.spawnAcc>=1/capRate){ S.spawnAcc-=1/capRate; spawnEnemy(DPSproxy); }
-      if(S.spawnAcc>1) S.spawnAcc=1;
-      var _en=Math.floor(S.time/60); if(_en>(S.lastElite||0)){ S.lastElite=_en; spawnElite(DPSproxy); }
+      if(S.bossIntro>0) S.bossIntro-=dt;
+      var bossAt=cfg.BOSS_T;
+      if(S.time>=bossAt){
+        if(!S.bossSpawned){ S.bossSpawned=true; spawnBoss(DPSproxy); S.bossIntro=1.8; }
+        S.spawnAcc+=dt; var addTgt=6;
+        while(S.enemies.length<addTgt && S.spawnAcc>=0.34){ S.spawnAcc-=0.34; spawnEnemy(DPSproxy,1); }
+        if(S.spawnAcc>1) S.spawnAcc=1;
+      } else {
+        var phase=(S.time<35)?0:1;
+        var tgt=cfg.TGT0+(cfg.TGT_MAX-cfg.TGT0)*Math.min(1,S.time/bossAt);
+        S.spawnAcc+=dt; var capRate=8;
+        while(S.enemies.length<tgt && S.spawnAcc>=1/capRate){ S.spawnAcc-=1/capRate; spawnEnemy(DPSproxy,phase); }
+        if(S.spawnAcc>1) S.spawnAcc=1;
+        if(phase>=1){ var _en=Math.floor((S.time-35)/12); if(_en>(S.lastElite||0)){ S.lastElite=_en; spawnElite(DPSproxy); } }
+      }
       for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i];
         if(e.burn>0){ e.burn-=dt; e.hp-=(e.burnDps||0)*dt; if(e.hp<=0){ killEnemy(e); i--; continue; } }
         var spd=e.speed*((e.slow>0)?0.4:1); if(e.slow>0) e.slow-=dt;
         var ex=p.x-e.x, ey=p.y-e.y, d=Math.hypot(ex,ey)||1;
-        if(e.stun>0){ e.stun-=dt; }
+        if(e.type==='boss'){ var spd2=e.speed; e.x+=ex/d*spd2*dt; e.y+=ey/d*spd2*dt; if(e.hp/e.maxHp<0.5) e.phase=2; e.skillCd=(e.skillCd||0)-dt; if(e.skillCd<=0){ e.skillCd=(e.phase===2?2.0:3.2); bossSkill(e,p); } }
+        else if(e.stun>0){ e.stun-=dt; }
         else if(e.type==='archer'){ if(d>200){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } else if(d<150){ e.x-=ex/d*spd*0.7*dt; e.y-=ey/d*spd*0.7*dt; } e.shootCd=(e.shootCd||0)-dt; if(e.shootCd<=0 && d<270){ e.shootCd=1.3; var tn=d||1; S.eproj.push({x:e.x,y:e.y,vx:ex/tn*180,vy:ey/tn*180,dmg:e.dmg,life:2.2}); } }
         else { e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; }
         if(d<e.r+p.r){ p.hp-=e.dmg*dt*2*(1-(p.dmgReduce||0)); if(p.reflect){ e.hp-=e.dmg*dt*2*p.reflect*3; if(e.hp<=0){ killEnemy(e); i--; } } } }
