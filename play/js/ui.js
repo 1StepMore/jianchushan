@@ -4,7 +4,7 @@
   var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),bg2:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image(),wolf_atk:new Image(),archer_atk:new Image(),elite_atk:new Image(),boss_atk:new Image(),tree_atk:new Image(),wolf_hit:new Image(),archer_hit:new Image(),elite_hit:new Image(),boss_hit:new Image(),tree_hit:new Image(),fx_ring:new Image(),player_atk:new Image(),player_hit:new Image(),player_dash:new Image(),fx_orb:new Image()};
   IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.bg2.src='assets/bg2.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice_m.png'; IMG.fx_fire.src='assets/fx_fire_m.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth_m.png'; IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
   IMG.wolf_atk.src='assets/spr_wolf_atk.png'; IMG.archer_atk.src='assets/spr_archer_atk.png'; IMG.elite_atk.src='assets/spr_elite_atk.png'; IMG.boss_atk.src='assets/spr_boss_atk.png'; IMG.tree_atk.src='assets/spr_tree_atk.png';
-  IMG.wolf_hit.src='assets/spr_wolf_hit.png'; IMG.archer_hit.src='assets/spr_archer_hit.png'; IMG.elite_hit.src='assets/spr_elite_hit.png'; IMG.boss_hit.src='assets/spr_boss_hit.png'; IMG.tree_hit.src='assets/spr_tree_hit.png'; IMG.fx_ring.src='assets/fx_ring.png';
+  IMG.wolf_hit.src='assets/spr_wolf_hit.png'; IMG.archer_hit.src='assets/spr_archer_hit.png'; IMG.elite_hit.src='assets/spr_elite_hit.png'; IMG.boss_hit.src='assets/spr_boss_hit.png'; IMG.tree_hit.src='assets/spr_tree_hit.png'; IMG.fx_ring.src='assets/fx_ring.png'; IMG.fx_crack=new Image(); IMG.fx_crack.src='assets/fx_crack.png';
   IMG.player_atk.src='assets/spr_player_atk.png'; IMG.player_hit.src='assets/spr_player_hit.png'; IMG.player_dash.src='assets/spr_player_dash.png'; IMG.fx_orb.src='assets/fx_orb.png';
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
@@ -137,9 +137,9 @@
     {id:'archer', name:'木客·引弓', cat:'山精·远袭', sprite:'assets/spr_archer.png',
      lore:'木客，身形似人而矮，爪指锋锐如钩，攀崖援木如飞（《会稽典录》一脉）。今其引弓，据高而射，为山中劲敌。',
      attack:'远程箭矢 · 贴身即后撤', feature:'风筝走位，逼人不得近身', flavor:'其弓以人发为弦，中者三日不愈。', cite:'《会稽典录》·木客传说'},
-    {id:'elite', name:'角狰·山君', cat:'精英·一怒动地', sprite:'assets/spr_elite.png',
-     lore:'狰之壮者，历百战而不死，头生多角、肩背皆刺，目射凶光。志怪谓之「角狰」，一怒则地动山摇。',
-     attack:'蓄力震地 · 碎地重击 ＋ 近身', feature:'高血爆发，AoE 逼退', flavor:'其角可入药，然取之者十死无生。', cite:'《山海经·西山经》（狰）'},
+    {id:'elite', name:'赤魃·鬼将', cat:'精英·一怒动地', sprite:'assets/spr_elite.png',
+     lore:'赤魃者，旱魃之属，赤身尖角、爪如铁钩，绕身有火环旋转不去。所至地裂生烟，草木尽焦。',
+     attack:'蓄地裂 · 一击震地 ＋ 近身撕咬', feature:'高血爆发，地裂范围伤害', flavor:'旱魃过境，赤地千里，掘井十丈无水。', cite:'《山海经·大荒北经》（旱魃）'},
     {id:'boss', name:'妖王·赤炎', cat:'大妖·据山口', sprite:'assets/spr_boss.png',
      lore:'赤炎者，火之妖王。或谓得毕方一足之遗火，或谓生于《神异经》火山不尽之木——衔火而啸，所过焦土。今据山口，为万妖之帅。',
      attack:'炎矢 / 召妖 / 震地（三式循环）', feature:'半血入狂，多段压迫', flavor:'传说斩之，山口火种方熄；火种不熄，妖王不死。', cite:'《山海经·西山经》（毕方）·《神异经》（火光兽）'}
@@ -246,9 +246,9 @@
       var img=(_ek && e.atkT>0 && IMG[_ek+'_atk'].complete && IMG[_ek+'_atk'].naturalWidth)?IMG[_ek+'_atk']:((_ek && e.hitT>0 && IMG[_ek+'_hit'].complete && IMG[_ek+'_hit'].naturalWidth)?IMG[_ek+'_hit']:(e.type==='boss')?IMG.boss:((e.type==='tree')?IMG.tree:((e.type==='archer')?IMG.archer:((e.type==='elite')?IMG.elite:((e.type==='spirit')?IMG.spirit:IMG.wolf)))));
       var hs=(e.r||14)*((e.type==='boss')?3.0:((e.type==='elite')?2.7:2.4));
       var _dx=eng.S.player.x-e.x, _dy=eng.S.player.y-e.y, _d=Math.hypot(_dx,_dy)||1, _a=Math.atan2(_dy,_dx);
-      if(e.type==='elite'){ ctx.save(); ctx.globalAlpha=0.30+0.12*Math.sin(performance.now()/200); ctx.strokeStyle='#c86bff'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(e.x,e.y,e.r+8,0,7); ctx.stroke(); ctx.restore(); }
+      if(e.type==='elite'){ ctx.save(); ctx.globalAlpha=0.22; ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(e.x,e.y+e.r*0.9,e.r*0.95,e.r*0.32,0,0,7); ctx.fill(); ctx.restore(); }
       if(e.type==='boss'){ ctx.save(); ctx.globalAlpha=0.34+0.10*Math.sin(performance.now()/170); ctx.fillStyle='#5a0d0d'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.95,0,7); ctx.fill(); ctx.globalAlpha=0.55; ctx.strokeStyle='#8a1a1a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.95,0,7); ctx.stroke(); ctx.restore(); }
-      if(e.type==='elite' && (e.slamCd||0)<0.55){ var _ke=1-((e.slamCd||0)/0.55); if(IMG.fx_ring.complete&&IMG.fx_ring.naturalWidth){ var _rs=(e.r*2+_ke*46)*2; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.55+0.35*_ke; ctx.drawImage(IMG.fx_ring,e.x-_rs/2,e.y-_rs/2,_rs,_rs); ctx.restore(); } }
+      if(e.type==='elite' && (e.slamCd||0)<0.75){ var _ke=1-((e.slamCd||0)/0.75); if(IMG.fx_crack.complete&&IMG.fx_crack.naturalWidth){ var _cs=(e.r*7.2)*(0.62+0.38*_ke);  ctx.save(); ctx.globalAlpha=(0.35+0.5*_ke)*(0.8+0.2*Math.sin(performance.now()/90)); ctx.translate(e.x,e.y+e.r*0.75);  ctx.drawImage(IMG.fx_crack,-_cs/2,-_cs/2,_cs,_cs); ctx.restore(); } else { ctx.save(); ctx.globalAlpha=0.18+0.25*_ke; ctx.fillStyle='#2a1a10';  ctx.beginPath(); ctx.ellipse(e.x,e.y+e.r*0.7,(e.r*1.6)*(0.5+0.5*_ke),(e.r*0.7)*(0.5+0.5*_ke),0,0,7); ctx.fill(); ctx.restore(); } }
       if(e.type==='boss' && (e.skillCd||0)<0.7){ var _pc2=(e.skillN||0)%3, _cl2=_pc2===0?'#ff5a5a':(_pc2===1?'#ffe066':'#7fd0ff'), _kb2=1-((e.skillCd||0)/0.7); if(IMG.fx_ring.complete&&IMG.fx_ring.naturalWidth){ var _bs2=(e.r*1.7+_kb2*46)*2; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.5+0.4*_kb2; ctx.drawImage(IMG.fx_ring,e.x-_bs2/2,e.y-_bs2/2,_bs2,_bs2); ctx.globalAlpha=0.35*_kb2; ctx.fillStyle=_cl2; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*(1.2+_kb2*0.6),0,7); ctx.fill(); ctx.restore(); } }
       if(e.type==='archer'){ ctx.save(); ctx.strokeStyle='#d9c27a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x+Math.cos(_a)*e.r*1.05,e.y+Math.sin(_a)*e.r*1.05,e.r*0.9,_a-1.1,_a+1.1); ctx.stroke(); var _chg=Math.max(0,1-((e.shootCd||0)/0.5)); if(_chg>0){ ctx.globalAlpha=0.85; ctx.fillStyle='#ffe066'; ctx.beginPath(); ctx.arc(e.x+Math.cos(_a)*e.r*1.7,e.y+Math.sin(_a)*e.r*1.7,2+_chg*3,0,7); ctx.fill(); } ctx.restore(); }
       var _atk=((e.type==='wolf'||e.type==='tree'||e.type==='spirit') && _d < e.r+14+22), _lx=0,_ly=0;
@@ -259,7 +259,7 @@
       var _isAtk = !!(_ek && img===IMG[_ek+'_atk']);
       drawSpr(img, e.x+_lx, e.y+_ly+_bob, _isAtk? hs*1.35 : hs, C.enemy, e.r, _isAtk);
       if(e.hitT>0 && !(img===IMG[(_ek||'')+'_hit'])){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(0.45,e.hitT/0.12*0.45); ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob,e.r*1.15,0,7); ctx.fill(); ctx.restore(); }
-      if(e.type==='elite'){ ctx.save(); ctx.fillStyle='#c86bff'; for(var _cr=-1;_cr<=1;_cr++){ var _cx=e.x+_lx+_cr*e.r*0.55, _cy=e.y+_ly+_bob-e.r*1.35; ctx.beginPath(); ctx.moveTo(_cx-4,_cy+6); ctx.lineTo(_cx,_cy-7); ctx.lineTo(_cx+4,_cy+6); ctx.closePath(); ctx.fill(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob-e.r*0.2,2.4,0,7); ctx.fill(); ctx.restore(); }
+      if(false){ ctx.save(); ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob-e.r*0.2,2.4,0,7); ctx.fill(); ctx.restore(); }
       if(e.type==='boss' && e.phase===2){ ctx.save(); ctx.globalAlpha=0.5+0.2*Math.sin(performance.now()/90); ctx.strokeStyle='#ff3a3a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.5,0,7); ctx.stroke(); ctx.restore(); }
       if(_atk){ /* 攻击意图由攻击贴图体现，去掉生硬弧线 */ }
       drawEnemyStatus(e);
