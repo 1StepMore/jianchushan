@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>《出山》联动总表</title>
+<style>
+:root{--bg:#12161a;--card:#1b2229;--line:#2c3a45;--txt:#dfe8ef;--dim:#93a5b3;--acc:#ffe066;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:28px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:28px 0 10px;color:var(--acc)}
+.sub{color:var(--dim);font-size:13px;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#22303a;color:#cfe3f0;position:sticky;top:0}
+tr:hover td{background:#202a33}
+code{background:#0e1317;padding:1px 5px;border-radius:4px;color:#8fd6ff;font-size:12px}
+ul{background:var(--card);border:1px solid var(--line);padding:14px 14px 14px 32px;border-radius:8px}
+.bad{color:#ff8f8f}
+</style></head><body>
+<h1>《出山》橙卡 × 词条 联动总表</h1>
+<div class="sub">共 30 张橙卡 · 倍率实测来自 synergy_matrix.js · 机制列按代码逐条核对 · 生成于 2026-12-12 09:54</div>
+<table><thead><tr><th>橙卡</th><th>系</th><th>触发条件</th><th>机制效果</th><th>与数量+1</th><th>与攻速</th><th>已知风险 / 备注</th></tr></thead><tbody>
+<tr><td><b>剑意回响（击杀时对最近敌追加一次 50% 剑气）</b><br><code>or_echo</code></td><td></td><td>击杀</td><td>击杀后向最近敌人追加一发剑气(50%伤害)</td><td>✅ 越多目标越有用</td><td>✅ 线性</td><td class="">无目标时整卡空转</td></tr>
+<tr><td><b>以彼之道（受伤反弹35%）</b><br><code>or_reflect</code></td><td></td><td>被近战击中</td><td>受击反弹伤害给攻击者</td><td>—</td><td>—</td><td class="">远程怪不触发；纯防御向</td></tr>
+<tr><td><b>烈焰剑（飞剑命中灼烧·可叠）</b><br><code>syn_fs</code></td><td>剑/符</td><td>飞剑 + 剑系</td><td>飞剑附加灼烧</td><td>✅</td><td>✅</td><td class="">无</td></tr>
+<tr><td><b>引火（飞剑优先打灼烧敌）</b><br><code>syn_yh</code></td><td>剑/符</td><td>目标带灼烧</td><td>引火扩散</td><td>✅</td><td>—</td><td class="">需要先有点火手段</td></tr>
+<tr><td><b>心剑相契（召唤物带剑气）</b><br><code>syn_xj</code></td><td>剑/灵</td><td>灵+剑</td><td>灵仆随剑系强化</td><td>✅</td><td>✅</td><td class="">无</td></tr>
+<tr><td><b>元素灵体（召唤物带灼烧）</b><br><code>syn_ys</code></td><td>符/灵</td><td>灵 + 元素武器</td><td>灵仆攻击附带对应元素（树灵=毒+灼烧）</td><td>✅</td><td>✅</td><td class="bad">已修：原来字段无人读取</td></tr>
+<tr><td><b>熵增（DOT叠加上限5→20）</b><br><code>or_ent</code></td><td>剑/符/灵</td><td>火系/灼烧</td><td>灼烧扩散到附近</td><td>✅</td><td>—</td><td class="">非火构筑无收益</td></tr>
+<tr><td><b>万剑齐发（飞剑+2道）</b><br><code>or_mf</code></td><td>剑</td><td>飞剑</td><td>飞剑额外 +2 道</td><td>✅ 已修：一道一个目标，不会互相抢</td><td>✅</td><td class="bad">已修：曾因同角度齐射导致叠加倒扣</td></tr>
+<tr><td><b>焚天火海（火域范围+50%）</b><br><code>or_fw</code></td><td>符</td><td>火符</td><td>火域范围 +50%</td><td>✅</td><td>✅</td><td class="">单体时收益低</td></tr>
+<tr><td><b>剧毒速发（DOT每次叠2层·上限+5）</b><br><code>or_df</code></td><td>剑/符/灵</td><td>带 DOT 的武器</td><td>DOT 每次叠 2 层 + 上限 +5</td><td>—</td><td>—</td><td class="bad">无 DOT 武器时=死卡；已修「叠层上限 5 立刻饱和」</td></tr>
+<tr><td><b>处决（非Boss残血&lt;15%秒杀）</b><br><code>or_ex</code></td><td>剑/符/灵</td><td>敌人血量 &lt;15%</td><td>直接处决（Boss 除外）</td><td>✅ 群怪时更常触发</td><td>✅</td><td class="">单体高血精英几乎不触发</td></tr>
+<tr><td><b>噬血（击杀回2%血）</b><br><code>or_lc</code></td><td>剑/符/灵</td><td>击杀</td><td>击杀回血</td><td>✅</td><td>✅</td><td class="">不改变输出</td></tr>
+<tr><td><b>暴击爆裂（暴击引发小范围爆）</b><br><code>or_cb</code></td><td>剑/符/灵</td><td>暴击</td><td>暴击时对周围 45px 再爆一次(40%)</td><td>✅</td><td>✅ 攻速→暴击次数</td><td class="bad">无暴击率时=死卡（需搭配暴击卡）</td></tr>
+<tr><td><b>燎原（同放双火域）</b><br><code>or_ff</code></td><td>符</td><td>火符</td><td>双火域</td><td>✅</td><td>✅</td><td class="">两个火域可能重叠浪费</td></tr>
+<tr><td><b>铁壁（减伤+20%）</b><br><code>or_bw</code></td><td>剑/符/灵</td><td>—</td><td>受伤减免</td><td>—</td><td>—</td><td class="">不改变输出</td></tr>
+<tr><td><b>收割（击杀累伤+2%）</b><br><code>or_rp</code></td><td>剑/符/灵</td><td>击杀</td><td>击杀叠攻击力(+2%/层)</td><td>✅ 群怪叠得快</td><td>—</td><td class="">单体 Boss 战几乎不涨</td></tr>
+<tr><td><b>狂怒（越残血越强）</b><br><code>or_rg</code></td><td>剑/符/灵</td><td>自身残血</td><td>低血增伤（最高 +50%）</td><td>—</td><td>—</td><td class="">满血时零收益，是风险收益卡</td></tr>
+<tr><td><b>斩首（对Boss+25%）</b><br><code>or_dc</code></td><td>剑/符/灵</td><td>场上存在妖王</td><td>对 Boss 伤害 +25%</td><td>—</td><td>—</td><td class="">打小怪完全无收益</td></tr>
+<tr><td><b>血染重剑（巨剑命中施流血）</b><br><code>or_gbl</code></td><td>剑</td><td>巨剑命中</td><td>命中施流血</td><td>✅ 多道=多目标挂流血</td><td>✅</td><td class="">无</td></tr>
+<tr><td><b>破冰（水不再减速冰冻·伤害+400%）</b><br><code>or_wt</code></td><td>符</td><td>水符</td><td>水符纯伤害化</td><td>✅</td><td>✅</td><td class="">失去冰冻控制</td></tr>
+<tr><td><b>裂空巨剑（一次3道·各60%）</b><br><code>or_gbs</code></td><td>剑</td><td>巨剑</td><td>一次 3 道巨剑，各 60% 伤害</td><td>✅ 追加道数（60%）</td><td>✅</td><td class="bad">已修：曾因单道惩罚导致「多拿卡反而更弱」</td></tr>
+<tr><td><b>冻滞（冰冻延时×2）</b><br><code>or_fh</code></td><td>符</td><td>水符冰冻</td><td>冰冻延时 ×2</td><td>—</td><td>—</td><td class="">控制向，不改输出</td></tr>
+<tr><td><b>巨剑震波（落点范围+50%）</b><br><code>or_qk</code></td><td>剑</td><td>巨剑</td><td>落点范围 +50%</td><td>✅</td><td>✅</td><td class="">无</td></tr>
+<tr><td><b>疾风（风不再击退·伤害+400%）</b><br><code>or_wp</code></td><td>符</td><td>风符</td><td>去掉击退，伤害 +400%</td><td>✅</td><td>✅</td><td class="">失去控制能力（击退是生存手段）</td></tr>
+<tr><td><b>罡气外放（弃护体·范围+1000%）</b><br><code>or_jb</code></td><td>剑</td><td>剑罡</td><td>弃护体，范围 +1000%</td><td>✅ 多道更大范围</td><td>✅</td><td class="">失去护体=少一层生存</td></tr>
+<tr><td><b>乱刃（风羽+2道）</b><br><code>or_wg</code></td><td>符</td><td>风符</td><td>风羽道数 4→+2</td><td>✅ 与符+1 叠加</td><td>✅</td><td class="">无</td></tr>
+<tr><td><b>护体扩容（护体上限+2）</b><br><code>or_sh</code></td><td>剑</td><td>剑罡</td><td>护体上限 +2</td><td>—</td><td>—</td><td class="">防御向</td></tr>
+<tr><td><b>震岳（土去晕·伤害+400%）</b><br><code>or_ep</code></td><td>符</td><td>土符</td><td>去晕，伤害 +400%</td><td>✅</td><td>✅</td><td class="">失去眩晕控制</td></tr>
+<tr><td><b>雷霆贯顶（雷优先劈妖王）</b><br><code>or_tb</code></td><td>符</td><td>场上存在妖王</td><td>雷符把链头锁定妖王（其余火力仍清小怪）</td><td>✅ 与符+1 不冲突</td><td>✅</td><td class="">是「目标选择」卡，总量不变；无 Boss 时=无收益</td></tr>
+<tr><td><b>雷链延展（链数+2）</b><br><code>or_tc</code></td><td>符</td><td>多个敌人</td><td>雷链跳数 +2</td><td>✅ 数量×链数叠加</td><td>✅</td><td class="">单体时无收益</td></tr>
+</tbody></table>
+<h2>数量卡规则（三系）</h2>
+<ul><li>剑：追加剑气 60% 伤害，原剑气不罚；<b>一道一个目标</b>（多目标覆盖 / 单目标全中）</li>
+<li>符：总量 ×1.28/道；错帧 80ms 连发，视觉能看出多发</li>
+<li>灵：总量 ×1.25/只；灵仆各自独立索敌</li></ul>
+<h2>未覆盖风险项</h2><ul><li>无</li></ul>
+</body></html>
