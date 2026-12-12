@@ -213,7 +213,7 @@
         if(_out.length) return _out;
       }
       var _hasEvoB=function(b){ return (S.player.slots||[]).some(function(s){ return s.base===b && s.evo; }); };
-      var pool=UPGRADES.filter(function(u){ if(u.unique && S.taken && S.taken[u.id]) return false; if(u.id && S.banned && S.banned[u.id]) return false; if(u.evoOnly && !_hasEvoB(u.build)) return false; return true; }); var out=[];
+      var pool=UPGRADES.filter(function(u){ if(u.unique && S.taken && S.taken[u.id]) return false; if(u.id && S.banned && S.banned[u.id]) return false; if(u.evoOnly && !_hasEvoB(u.build)) return false; if(u.rarity==='orange' && !u.curse && (S.level%10!==0 || S.level<10)) return false; if(u.curse && S.level<6) return false; return true; }); var out=[];
       var inv=investCounts(); var _isW=function(b){ return b==='剑'||b==='符'||b==='灵'; };
       var _hasDot=(S.player.slots||[]).some(function(s){return s.evo==='feijian'||s.evo==='firefu'||s.evo==='shuling';}) || (((S.player.buff&&S.player.buff.dot)||0)>0);
       var _isCrit=((S.player.critChance||0)>=0.08)||((S.player.critMult||1.5)>1.5);
