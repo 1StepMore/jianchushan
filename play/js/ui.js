@@ -302,13 +302,20 @@
     // —— 地面装饰层（石头/草丛/枯树/石板）：固定种子的散点，让场景不再是空毯子 ——
     if(!window.__DECOR){ var _sd=987654321, _rnd=function(){ _sd=(_sd*1103515245+12345)&0x7fffffff; return _sd/0x7fffffff; };
       // 簇状分布：先选区中心，再在中心周围撒 2-5 个同族物件；中心避开发育区(玩家出生与 Boss 圈)
-      var _d=[], _CL=[['decor_grass',3,5],['decor_grass',2,4],['decor_rock',2,4],['decor_slab',1,3],['decor_deadtree',1,2],['decor_grass',3,5],['decor_slab',2,3],['decor_rock',2,3]];
-      for(var _ci=0;_ci<_CL.length;_ci++){ var _k=_CL[_ci][0], _n=_CL[_ci][1]+Math.floor(_rnd()*(_CL[_ci][2]-_CL[_ci][1]+1));
-        var _cx=18+_rnd()*(CONFIG.W-36), _cy=110+_rnd()*(CONFIG.H-215), _rr=16+_rnd()*26;
+      var _d=[], _CL=[['decor_grass',3,6],['decor_grass',2,5],['decor_rock',2,4],['decor_slab',1,3],['decor_deadtree',1,2],['decor_grass',3,6],['decor_slab',2,4],['decor_rock',2,3],['decor_grass',4,7],['decor_slab',1,2]];
+      var _SHAPE=['blob','line','arc'];
+      for(var _ci=0;_ci<_CL.length;_ci++){
+        var _k=_CL[_ci][0], _n=_CL[_ci][1]+Math.floor(_rnd()*(_CL[_ci][2]-_CL[_ci][1]+1));
+        var _cx=16+_rnd()*(CONFIG.W-32), _cy=108+_rnd()*(CONFIG.H-210);
+        var _rr=13+_rnd()*34, _base=(_k==='decor_deadtree'?0.80:0.42)+_rnd()*0.55;
+        var _rot0=(_rnd()-0.5)*0.7, _shape=_SHAPE[Math.floor(_rnd()*3)], _lineA=_rnd()*3.1416;
         if(Math.abs(_cx-CONFIG.W/2)<52 && Math.abs(_cy-CONFIG.H*0.62)<70){ _cx=(_cx<CONFIG.W/2)?_cx-60:_cx+60; }
-        for(var _nj=0;_nj<_n;_nj++){ var _ang=_rnd()*6.283, _rad=_rr*(0.25+0.75*_rnd());
-          _d.push({ k:_k, x:_cx+Math.cos(_ang)*_rad, y:_cy+Math.sin(_ang)*_rad*0.72,
-                    s:(_k==='decor_deadtree'?0.85:0.5)+_rnd()*0.45, a:(_rnd()-0.5)*0.4, al:0.40+_rnd()*0.30 }); } }
+        for(var _nj=0;_nj<_n;_nj++){
+          var _px,_py;
+          if(_shape==='line'){ var _t=(_nj/(_n-1||1))-0.5; _px=_cx+Math.cos(_lineA)*_rr*1.9*_t; _py=_cy+Math.sin(_lineA)*_rr*1.9*_t*0.72; }
+          else if(_shape==='arc'){ var _aa=_lineA+(_nj/(_n-1||1))*1.9; _px=_cx+Math.cos(_aa)*_rr; _py=_cy+Math.sin(_aa)*_rr*0.72; }
+          else { var _ang=_rnd()*6.283, _rad=_rr*(0.2+0.8*_rnd()); _px=_cx+Math.cos(_ang)*_rad; _py=_cy+Math.sin(_ang)*_rad*0.72; }
+          _d.push({ k:_k, x:_px, y:_py, s:_base*(0.72+_rnd()*0.62), a:_rot0+(_rnd()-0.5)*0.55, al:0.36+_rnd()*0.34 }); } }
       _d.sort(function(a,b){ return a.y-b.y; });   // 按 y 排序，远者先画，避免成簇互相压边
       window.__DECOR=_d; }
     (function(){ var _sm2=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
@@ -411,8 +418,8 @@
       ctx.save(); ctx.globalAlpha=0.40; ctx.strokeStyle=_cc; ctx.lineWidth=3;
       ctx.beginPath(); ctx.arc(S.player.x, S.player.y+_pr*0.85, _pr*1.20, 0.18*Math.PI, 0.82*Math.PI); ctx.stroke(); ctx.restore(); }
     if(S.player){ var _pk=playerImgSet(); var _IA=IMG[_pk+'_atk']||IMG.player_atk, _IH=IMG[_pk+'_hit']||IMG.player_hit, _ID=IMG.player_dash; var _pimg=(S.player.atkAnim>0 && _IA && _IA.complete && _IA.naturalWidth)?_IA:((S.player.dashT>0 && _ID.complete && _ID.naturalWidth)?_ID:((S.player.flashT>0 && _IH && _IH.complete && _IH.naturalWidth)?_IH:(IMG[_pk]||IMG.player)));
-      drawSpr(_pimg,S.player.x,S.player.y,36,C.player,S.player.r);
-      if(S.player.invuln>0){ ctx.save(); ctx.globalAlpha=0.45+0.25*Math.sin(performance.now()/40); ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,20,0,7); ctx.stroke(); ctx.restore(); }
+      drawSpr(_pimg,S.player.x,S.player.y,41,C.player,S.player.r);
+      if(S.player.invuln>0){ ctx.save(); ctx.globalAlpha=0.45+0.25*Math.sin(performance.now()/40); ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,23,0,7); ctx.stroke(); ctx.restore(); }
       if(stick){ ctx.save(); ctx.globalAlpha=0.35; ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(stick.ox,stick.oy,46,0,7); ctx.stroke(); var _qdx=stick.x-stick.ox,_qdy=stick.y-stick.oy,_qm=Math.hypot(_qdx,_qdy)||1,_qcl=Math.min(46,_qm); ctx.fillStyle='#dff4ff'; ctx.beginPath(); ctx.arc(stick.ox+_qdx/_qm*_qcl,stick.oy+_qdy/_qm*_qcl,16,0,7); ctx.fill(); ctx.restore(); }
       if(S.player.atkAnim>0){ var _aa2=S.player.atkAng||0, _pr2=Math.max(0,Math.min(1,S.player.atkAnim/0.18)); ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.85*_pr2; ctx.strokeStyle='#eaf4ff'; ctx.lineWidth=3.5; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,26+8*(1-_pr2),_aa2-0.9+1.5*(1-_pr2),_aa2+0.9+1.5*(1-_pr2)); ctx.stroke(); ctx.globalAlpha=0.5*_pr2; ctx.strokeStyle='#9fd8ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,18,_aa2-0.7+1.5*(1-_pr2),_aa2+0.7+1.5*(1-_pr2)); ctx.stroke(); ctx.restore(); } if(S.player.flashT>0){ ctx.save(); ctx.globalAlpha=Math.min(0.6,S.player.flashT*4); ctx.fillStyle='#ff5a5a'; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,S.player.r+6,0,7); ctx.fill(); ctx.restore(); }
       var _jg=(S.player.slots||[]).filter(function(s){return s.evo==='jiangang';}).length;
