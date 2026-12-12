@@ -99,8 +99,10 @@
     }
     if(!_isWeap && eng.S.pending.length>1){ var rb=document.createElement('button'); rb.className='card'; rb.style.cssText='border-color:#b06bff;color:#b06bff;box-shadow:0 0 0 2px #b06bff,4px 4px 0 #0a0e14'; rb.textContent='🎲 重roll 换一批'; rb.onclick=function(){ eng.rerollLevel(); renderCards(); }; box.appendChild(rb); }
   }
-  var _baseSel={baseSword:'剑',baseFu:'符',baseLing:'灵'};
-  Object.keys(_baseSel).forEach(function(id){ var el=$(id); if(el) el.onclick=function(){ unlockAudio(); window.__lastBase=_baseSel[id]; eng.startRun(_baseSel[id], localStorage.getItem('xxl_diff')||'normal', (typeof _char!=='undefined'?_char:'swordsman')); if(localStorage.getItem('xxl_tut')!=='1'){ eng.S.state='tut'; } syncUI(); }; });
+  // 角色卡 = 初始武器（点卡即开局，避免「剑客配灵」的自相矛盾）
+  window.__startWithChar=function(cid){ unlockAudio(); window.__lastBase=eng.charBase(cid); window.__lastChar=cid;
+    eng.startRun(window.__lastBase, localStorage.getItem('xxl_diff')||'normal', cid);
+    if(localStorage.getItem('xxl_tut')!=='1'){ eng.S.state='tut'; } syncUI(); };
   var _tutS=$('tutStart'); if(_tutS) _tutS.onclick=function(){ localStorage.setItem('xxl_tut','1'); eng.S.state='playing'; syncUI(); };
 
   // ——— 人物面板：属性 + 已选词条（点左上 📋 打开）———
@@ -164,7 +166,7 @@
 
   var _pb=$('pauseBtn'); if(_pb) _pb.onclick=function(){ if(eng.S.state==='playing'){ eng.S.state='paused'; syncUI(); } };
   var _rs=$('resume'); if(_rs) _rs.onclick=function(){ eng.S.state='playing'; syncUI(); };
-  var _rt=$('restart'); if(_rt) _rt.onclick=function(){ eng.startRun(window.__lastBase||'剑'); syncUI(); };
+  var _rt=$('restart'); if(_rt) _rt.onclick=function(){ eng.startRun(window.__lastBase||'剑', localStorage.getItem('xxl_diff')||'normal', window.__lastChar||'swordsman'); syncUI(); };
   var _tm=$('toMenu'); if(_tm) _tm.onclick=function(){ eng.S.state='menu'; syncUI(); };
   var _sf=$('sfxToggle'); if(_sf){ _sf.textContent='音效：'+(muted?'关':'开'); _sf.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); _sf.textContent='音效：'+(muted?'关':'开'); }; }
   var _shk=$('shakeToggle'); if(_shk){ var _so=localStorage.getItem('xxl_shake')!=='0'; _shk.textContent='震动：'+(_so?'开':'关'); _shk.onclick=function(){ var on=localStorage.getItem('xxl_shake')!=='0'; on=!on; localStorage.setItem('xxl_shake',on?'1':'0'); _shk.textContent='震动：'+(on?'开':'关'); }; }
@@ -175,7 +177,15 @@
   if($('diffNormal')) $('diffNormal').onclick=function(){ _diffActive='normal'; eng.setDiff('normal'); localStorage.setItem('xxl_diff','normal'); paintDiff(); };
   if($('diffHard')) $('diffHard').onclick=function(){ _diffActive='hard'; eng.setDiff('hard'); localStorage.setItem('xxl_diff','hard'); paintDiff(); };
   paintDiff();
-  function paintChars(){ var row=$('charRow'); if(!row) return; row.innerHTML=''; eng.charsList().forEach(function(c){ var b=document.createElement('button'); b.className='btn sm'; b.style.cssText='min-width:0;padding:5px 10px;font-size:11px;'+(c.unlock?'':'opacity:.45'); b.textContent=(c.unlock?'':'🔒')+c.name; b.title=c.desc; if(!c.unlock) b.disabled=true; b.onclick=function(){ _char=c.id; paintChars(); }; if(_char===c.id&&c.unlock) b.style.outline='2px solid #ffe066'; row.appendChild(b); }); }
+  function paintChars(){ var row=$('charRow'); if(!row) return; row.innerHTML='';
+    eng.charsList().forEach(function(c){
+      var b=document.createElement('button'); b.className='btn sm';
+      var base=c.base||'剑', icon=(base==='剑'?'🗡':(base==='符'?'📜':'👻'));
+      b.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1 1 96px;max-width:120px;padding:8px 6px;font-size:12px;line-height:1.25;'+(c.unlock?'':'opacity:.45');
+      b.innerHTML=(c.unlock?'':'🔒')+'<b style="font-size:13px">'+c.name+'</b><span style="color:#8affc1">'+icon+' 初始'+base+'</span>';
+      b.title=c.desc; if(!c.unlock) b.disabled=true;
+      b.onclick=function(){ if(!c.unlock) return; window.__startWithChar(c.id); };
+      row.appendChild(b); }); }
   paintChars();
   if($('achBtn')) $('achBtn').onclick=function(){ var L=eng.achList(); var g=L.filter(function(a){return a.got;}).length; $('achList').innerHTML=L.map(function(a){ return '<div style="margin:3px 0;color:'+(a.got?'#8affc1':'#6b7a88')+'">'+(a.got?'✅':'🔒')+' '+a.name+' — <span style="font-size:11px">'+a.desc+'</span></div>'; }).join('')+'<div style="margin-top:8px;color:#ffe066">已解锁 '+g+'/'+L.length+'</div>'; show('ach'); };
   if($('achClose')) $('achClose').onclick=function(){ show('menu'); };
