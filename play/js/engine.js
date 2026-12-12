@@ -6,7 +6,7 @@
   var UPGRADES = [
     {id:'sw_dmg',   build:'通', rarity:'white',  label:'基础攻击 +4（全武器通用，非某系）', apply:function(p){ p.atk+=4; }},
     {id:'sw_fire',  build:'剑', rarity:'green',  label:'剑·攻速 +18%（仅剑）', apply:function(p){ p.swordSpd=(p.swordSpd||1)*1.18; }},
-    {id:'sw_cnt', build:'剑', rarity:'purple', evoOnly:true, label:'剑·剑气 +1 道（单道伤害 65%，总量 +30%）', apply:function(p){ p.cntSword=Math.min(3,(p.cntSword||0)+1); p.atkCount=1+p.cntSword; }},
+    {id:'sw_cnt', build:'剑', rarity:'purple', evoOnly:true, label:'剑·剑气 +1 道（追加的剑气 60% 伤害，原有剑气不减）', apply:function(p){ p.cntSword=Math.min(3,(p.cntSword||0)+1); p.atkCount=1+p.cntSword; }},
     {id:'fu_cnt', build:'符', rarity:'purple', label:'符·符箓 +1 道（单道伤害 64%，总量 +28%）', apply:function(p){ p.cntTal=Math.min(3,(p.cntTal||0)+1); }},
     {id:'li_cnt', build:'灵', rarity:'purple', label:'灵·灵仆 +1 只（单个伤害 62%，总量 +25%）', apply:function(p){ p.cntSpirit=Math.min(2,(p.cntSpirit||0)+1); }},
     {id:'au_hp',    build:'体', rarity:'white',  label:'生命 +20',                 apply:function(p){ p.maxHp+=20; p.hp+=20; }},
@@ -109,8 +109,20 @@
       else { if(Math.hypot(pp.x-e.x,pp.y-e.y)<210){ hurtPlayer(e.dmg*2.0); } S.beams.push({x:e.x,y:e.y,r:130,life:0.5,kind:'earth'}); } }
     function victory(){ S.state='victory'; S.meta.stats.victories=(S.meta.stats.victories||0)+1; if(S.diff==='hard') S._hardWin=true; persist(); S.baseCoins=40+Math.floor(S.time)+S.kills*3+(S.runCoins||0); S.coins=S.baseCoins; bankBase(); }
     function spawnElite(DPS){ var p=edgePos(); var _coeff=(cfg.EHP_DPS||0.05)+(((S.stage)||1)-1)*(cfg.EHP_DPS_STAGE||0.12); var base=cfg.EHP0+_coeff*(DPS||10); var st=enemyStats('elite', base);
-      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp*(S._dm?S._dm.hp:1),maxHp:st.hp*(S._dm?S._dm.hp:1),dmg:st.dmg*(S._dm?S._dm.dmg:1),speed:st.speed*(S._dm?S._dm.spd:1),type:'elite',shootCd:0,slamCd:2.5 }); markSeen('elite'); }
-    function nearestEnemy(X,Y){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
+      S.enemies.push({ x:p.x,y:p.y,r:st.r,hp:st.hp*(S._dm?S._dm.hp:1),maxHp:st.hp*(S._dm?S._dm.hp:1),dmg:st.dmg*(S._dm?S._dm.dmg:1),speed:st.speed*(S._dm?S._dm.spd:1),type:'elite',shootCd:0,slamCd:2.5,slamR:112 }); markSeen('elite'); }
+    function nearestEnemy(X,Y,noBoss){ var be=null,bd=1e9; for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; if(noBoss && e.type==='boss') continue; var d=Math.hypot(e.x-X,e.y-Y); if(d<bd){bd=d;be=e;} } return be; }
+    // 目标选择：默认优先清小怪（否则玩家会被小怪围死），「优先劈妖王」这类卡才把火力拉去 Boss
+    function pickTargets(p,n){ var list=[],X=(p&&p.x)||0,Y=(p&&p.y)||0;
+      for(var i=0;i<S.enemies.length;i++){ var e=S.enemies[i]; if(e.type==='boss' && !(p&&p.bossFirst)) continue; list.push(e); }
+      if(!list.length && S.boss && S.boss.hp>0) list.push(S.boss);
+      list.sort(function(a2,b2){ return Math.hypot(a2.x-X,a2.y-Y)-Math.hypot(b2.x-X,b2.y-Y); });
+      var out=[]; for(var k=0;k<n;k++) out.push(list[k]||list[0]||null); return out; }
+    function pickTarget(p,X,Y){ X=(X==null)?p.x:X; Y=(Y==null)?p.y:Y;
+      if(p && p.bossFirst && S.boss && S.boss.hp>0) return S.boss;
+      var mob=nearestEnemy(X,Y,true);
+      if(mob) return mob;
+      return (S.boss && S.boss.hp>0) ? S.boss : nearestEnemy(X,Y);
+    }
     function applyStatus(e,st){ if(!e||!st) return; var _cap=(S.player&&S.player.dotCap)||5; var _step=(S.player&&S.player.dotFast)?2:1; if(st.bleed){ e.bleedStk=Math.min(_cap,(e.bleedStk||0)+_step); e.bleedPer=st.bleedDps||5; e.bleedDps=e.bleedPer*e.bleedStk; e.bleed=Math.max(e.bleed||0,st.bleed); e.physVuln=e.bleedStk*0.04; } if(st.burn){ e.burnStk=Math.min(_cap,(e.burnStk||0)+_step); e.burnPer=st.burnDps||5; e.burnDps=e.burnPer*e.burnStk; e.burn=Math.max(e.burn||0,st.burn); e.magVuln=e.burnStk*0.04; } if(st.poison){ e.poisonStk=Math.min(_cap,(e.poisonStk||0)+_step); e.poisonPer=st.poisonDps||5; e.poisonDps=e.poisonPer*e.poisonStk; e.poison=Math.max(e.poison||0,st.poison); e.allVuln=e.poisonStk*0.03; } if(st.slow){ e.slow=Math.max(e.slow||0,st.slow); } if(st.freeze){ e.freeze=Math.max(e.freeze||0,st.freeze); } if(st.stun){ e.stun=Math.max(e.stun||0,st.stun); } }
     function enemyHit(en,dmg,canCrit,cat){ if(!en) return; var p=S.player; var _crit=false; if(canCrit && p && Math.random()<(p.critChance||0)){ dmg*=(p.critMult||1.6); _crit=true; } if(cat){ var v=1+(en.allVuln||0); if(cat==='phys') v+=(en.physVuln||0); else if(cat==='magic') v+=(en.magVuln||0); dmg*=v; }      if(p&&p.decapi&&en.type==='boss') dmg*=1.25; en.hitT=0.12; en.hp-=dmg; if(S.beams && dmg>1) S.beams.push({x:en.x+(Math.random()*12-6),y:en.y+(Math.random()*12-6),r:7,life:0.12,kind:'hit'}); if(!S.dmgs)S.dmgs=[]; S.dmgs.push({x:en.x+(Math.random()*10-5),y:en.y-6,v:Math.max(1,Math.round(dmg)),crit:_crit,life:0.7}); if(_crit){ S.hitstop=Math.max(S.hitstop||0,0.04); } if(p&&p.critBoom&&_crit){ for(var _i=0;_i<S.enemies.length;_i++){ var _e=S.enemies[_i]; if(_e!==en && Math.hypot(_e.x-en.x,_e.y-en.y)<45){ enemyHit(_e,dmg*0.4,false,null); if(_e.hp<=0) killEnemy(_e); } } } if(p&&p.execute && en.type!=='boss' && en.hp>0 && en.hp < (en.maxHp||1)*0.15){ en.hp=-1; } }
     function _cat(sys){ return sys==='剑'?'phys':'magic'; }
@@ -126,23 +138,33 @@
     function swordArcs(p){ return Math.max(1, Math.min(8, (p&&p.atkCount)||1)); }
     // 单道伤害倍率：总量目标 = 1.30^n × 基础道数；再摊到实际道数上
     // ⇒ 飞剑(基础1道+额外2道)、巨剑(基础3道) 等不同形态都不会出现「多拿卡反而更弱」
-    function swArcMul(p, baseArcs){ var n=(p&&p.cntSword)||0, ef=(p&&p.extraFly)||0, B=baseArcs||1;
-      if(!n) return 1; var target=Math.pow(1.30,n)*(B+ef), arcs=B+n+ef; return target/arcs; }
+    // 追加的剑气只吃 60% 伤害；第一道全额 ⇒ 命中数变化时也绝不倒扣
+    function swArcMul(p, baseArcs){ return 1; }
+    function arcMul(i){ return i===0?1:0.60; }
     var WEAPONS={
-      feijian:{name:'飞剑',sys:'剑',baseCd:0.46,dmgMul:1.30,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(p.markBurning){ for(var _i=0;_i<S.enemies.length;_i++){ if((S.enemies[_i].burn||0)>0){ ne=S.enemies[_i]; break; } } } if(!ne) return; var a=Math.atan2(ne.y-p.y,ne.x-p.x),n=(p.atkCount||1)+(p.extraFly||0); for(var s=0;s<n;s++){ var an=a+(s-(n-1)/2)*0.06; S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(an)*600,ty:p.y+Math.sin(an)*600,dmg:p.atk*1.30*swArcMul(p,1),speed:cfg.PROJ_SPEED,life:2.5,kind:'sword',pierce:1+(p.pierce||0),homing:p.homing?1:0,bleed:p.atk*0.06}); } }},
-      jujian:{name:'巨剑',sys:'剑',baseCd:1.28,dmgMul:3.0,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; var a=Math.atan2(ne.y-p.y,ne.x-p.x); var _B=(p.gbSalvo?3:1); var n=Math.max(_B+(p.gbSalvo?(p.cntSword||0):0), swordArcs(p)); var _dm=(p.gbSalvo?p.atk*3*0.6:p.atk*3)*swArcMul(p,_B); for(var _s2=0;_s2<n;_s2++){ var _an=a+(_s2-(n-1)/2)*0.07; S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(_an)*600,ty:p.y+Math.sin(_an)*600,dmg:_dm,speed:280,life:2.5,kind:'greatsword',pierce:(p.pierce||0),aoe:(p.quake?105:70)}); } }},
-      jiangang:{name:'剑罡',sys:'剑',baseCd:0.3,dmgMul:0.45,fire:function(p){ var n=swordArcs(p); var m=calcMult('剑',null); for(var a=0;a<n;a++){ var R=(p.jgBlaze?520:82)*(1+0.05*a); for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; if(Math.hypot(en.x-p.x,en.y-p.y)<=R+en.r){ enemyHit(en,p.atk*0.45*m*swArcMul(p,1),true,'phys'); applyStatus(en,p.jgSlow===false?null:{slow:1.6}); if(en.hp<=0) killEnemy(en);} } } }},
-      jianren:{name:'剑刃',sys:'剑',baseCd:0.55,dmgMul:1.5,fire:function(p){ var n=swordArcs(p); for(var a=0;a<n;a++){ var _an=a*Math.PI*2/n; aoe(p.x+Math.cos(_an)*22,p.y+Math.sin(_an)*22,82,p.atk*1.5*swArcMul(p,1),{bleed:2,bleedDps:p.atk*0.18}); S.beams.push({x:p.x,y:p.y,r:82,life:0.16,kind:'slash'}); } }},
-      firefu:{name:'火符',sys:'符',baseCd:1.4,dmgMul:0.5,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; S.zones.push({x:ne.x,y:ne.y,r:p.fireWide?92:64,life:3.2,tick:0,dmg:p.atk*0.52,status:{burn:2.5,burnDps:p.atk*0.26},kind:'fire'}); if(p.fireDouble){ S.zones.push({x:ne.x+34,y:ne.y-20,r:p.fireWide?92:64,life:3.2,tick:0,dmg:p.atk*0.52,status:{burn:2.5,burnDps:p.atk*0.22},kind:'fire'}); } }},
-      waterfu:{name:'水符',sys:'符',baseCd:1.45,dmgMul:1.25,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; aoe(ne.x,ne.y,104,p.atk*2.70*(p.waterPure?5:1),p.waterPure?null:{slow:2.5,freeze:(p.frostHold?2.4:1.2)}); S.beams.push({x:ne.x,y:ne.y,x1:p.x,y1:p.y,r:92,life:0.45,kind:'ice'}); }},
-      windfu:{name:'风符',sys:'符',baseCd:0.72,dmgMul:0.70,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; var a=Math.atan2(ne.y-p.y,ne.x-p.x), dm=p.atk*0.88*(p.windPure?5:1), kn=p.windPure?0:7, cnt=p.wingExtra?6:5; for(var k=0;k<cnt;k++){ var an=a+(k-(cnt-1)/2)*0.10; S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(an)*520,ty:p.y+Math.sin(an)*520,dmg:dm,speed:540,life:1.2,kind:'wind',knock:kn}); } }},
-      earthfu:{name:'土符',sys:'符',baseCd:1.75,dmgMul:1.35,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; aoe(ne.x,ne.y,92,p.atk*3.20*(p.earthPure?5:1),p.earthPure?null:{stun:1.2}); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.3,kind:'earth'}); }},
-      thunderfu:{name:'雷符',sys:'符',baseCd:1.5,dmgMul:2.4,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; if(p.thunderBoss && S.boss && S.boss.hp>0) ne=S.boss; var chain=[ne],cur=ne,_max=p.chain2?5:3; for(var c=0;c<_max;c++){ var nx=null,nd=190; for(var i=0;i<S.enemies.length;i++){ var en=S.enemies[i]; if(chain.indexOf(en)>=0) continue; var d=Math.hypot(en.x-cur.x,en.y-cur.y); if(d<nd){nd=d;nx=en;} } if(!nx)break; chain.push(nx); cur=nx; } for(var j=0;j<chain.length;j++){ var e2=chain[j]; enemyHit(e2,p.atk*2.4*calcMult('符','thunder'),true,'magic'); S.beams.push({x1:(j?chain[j-1].x:p.x),y1:(j?chain[j-1].y:p.y),x2:e2.x,y2:e2.y,life:0.2,kind:'thunder'}); if(e2.hp<=0) killEnemy(e2); } }},
+      feijian:{name:'飞剑',sys:'剑',baseCd:0.46,dmgMul:1.30,fire:function(p){ var ne=pickTarget(p); if(p.markBurning){ for(var _i=0;_i<S.enemies.length;_i++){ if((S.enemies[_i].burn||0)>0){ ne=S.enemies[_i]; break; } } } if(!ne) return;
+        var n=(p.atkCount||1)+(p.extraFly||0), _tg=pickTargets(p,n);
+        for(var s2=0;s2<n;s2++){ var _t=_tg[s2]||ne; var a=Math.atan2(_t.y-p.y,_t.x-p.x); var _o=s2-(n-1)/2;
+          var _fx=p.x+Math.cos(a+Math.PI/2)*_o*8, _fy=p.y+Math.sin(a+Math.PI/2)*_o*8;
+          S.projectiles.push({x:_fx,y:_fy,tx:_fx+Math.cos(a)*600,ty:_fy+Math.sin(a)*600,dmg:p.atk*1.30*arcMul(s2),speed:cfg.PROJ_SPEED,life:2.5,kind:'sword',pierce:1+(p.pierce||0),homing:p.homing?1:0,bleed:p.atk*0.06}); } }},
+      jujian:{name:'巨剑',sys:'剑',baseCd:1.28,dmgMul:3.0,fire:function(p){ var ne=pickTarget(p); if(!ne) return;
+        var _B=(p.gbSalvo?3:1), n=Math.max(_B+(p.gbSalvo?(p.cntSword||0):0), swordArcs(p));
+        var _dm0=(p.gbSalvo?p.atk*3*0.6:p.atk*3), _tgs=pickTargets(p,n);
+        for(var s3=0;s3<n;s3++){ var _tt=_tgs[s3]||ne; var _an=Math.atan2(_tt.y-p.y,_tt.x-p.x); var _of=s3-(n-1)/2;
+          var _px=p.x+Math.cos(_an+Math.PI/2)*_of*12, _py=p.y+Math.sin(_an+Math.PI/2)*_of*12;
+          S.projectiles.push({x:_px,y:_py,tx:_px+Math.cos(_an)*600,ty:_py+Math.sin(_an)*600,dmg:_dm0*arcMul(s3),speed:280,life:2.5,kind:'greatsword',pierce:(p.pierce||0),aoe:(p.quake?105:70)}); } }},
+      jiangang:{name:'剑罡',sys:'剑',baseCd:0.3,dmgMul:0.45,fire:function(p){ var n=swordArcs(p); var m=calcMult('剑',null); for(var a=0;a<n;a++){ var R=(p.jgBlaze?520:82)*(1+0.05*a); for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; if(Math.hypot(en.x-p.x,en.y-p.y)<=R+en.r){ enemyHit(en,p.atk*0.45*m*arcMul(a),true,'phys'); applyStatus(en,p.jgSlow===false?null:{slow:1.6}); if(en.hp<=0) killEnemy(en);} } } }},
+      jianren:{name:'剑刃',sys:'剑',baseCd:0.55,dmgMul:1.5,fire:function(p){ var n=swordArcs(p); for(var a=0;a<n;a++){ var _an=a*Math.PI*2/n; aoe(p.x+Math.cos(_an)*22,p.y+Math.sin(_an)*22,82,p.atk*1.5*arcMul(a),{bleed:2,bleedDps:p.atk*0.18}); S.beams.push({x:p.x,y:p.y,r:82,life:0.16,kind:'slash'}); } }},
+      firefu:{name:'火符',sys:'符',baseCd:1.4,dmgMul:0.5,fire:function(p){ var ne=pickTarget(p); if(!ne) return; S.zones.push({x:ne.x,y:ne.y,r:p.fireWide?92:64,life:3.2,tick:0,dmg:p.atk*0.52,status:{burn:2.5,burnDps:p.atk*0.26},kind:'fire'}); if(p.fireDouble){ S.zones.push({x:ne.x+34,y:ne.y-20,r:p.fireWide?92:64,life:3.2,tick:0,dmg:p.atk*0.52,status:{burn:2.5,burnDps:p.atk*0.22},kind:'fire'}); } }},
+      waterfu:{name:'水符',sys:'符',baseCd:1.45,dmgMul:1.25,fire:function(p){ var ne=pickTarget(p); if(!ne) return; aoe(ne.x,ne.y,104,p.atk*2.70*(p.waterPure?5:1),p.waterPure?null:{slow:2.5,freeze:(p.frostHold?2.4:1.2)}); S.beams.push({x:ne.x,y:ne.y,x1:p.x,y1:p.y,r:92,life:0.45,kind:'ice'}); }},
+      windfu:{name:'风符',sys:'符',baseCd:0.72,dmgMul:0.70,fire:function(p){ var ne=pickTarget(p); if(!ne) return; var a=Math.atan2(ne.y-p.y,ne.x-p.x), dm=p.atk*0.88*(p.windPure?5:1), kn=p.windPure?0:7, cnt=p.wingExtra?6:5; for(var k=0;k<cnt;k++){ var an=a+(k-(cnt-1)/2)*0.10; S.projectiles.push({x:p.x,y:p.y,tx:p.x+Math.cos(an)*520,ty:p.y+Math.sin(an)*520,dmg:dm,speed:540,life:1.2,kind:'wind',knock:kn}); } }},
+      earthfu:{name:'土符',sys:'符',baseCd:1.75,dmgMul:1.35,fire:function(p){ var ne=pickTarget(p); if(!ne) return; aoe(ne.x,ne.y,92,p.atk*3.20*(p.earthPure?5:1),p.earthPure?null:{stun:1.2}); S.beams.push({x:ne.x,y:ne.y,r:72,life:0.3,kind:'earth'}); }},
+      thunderfu:{name:'雷符',sys:'符',baseCd:1.5,dmgMul:2.4,fire:function(p){ var ne=pickTarget(p); if(!ne) return;  var chain=[ne],cur=ne,_max=p.chain2?5:3; for(var c=0;c<_max;c++){ var nx=null,nd=190; for(var i=0;i<S.enemies.length;i++){ var en=S.enemies[i]; if(chain.indexOf(en)>=0) continue; var d=Math.hypot(en.x-cur.x,en.y-cur.y); if(d<nd){nd=d;nx=en;} } if(!nx)break; chain.push(nx); cur=nx; } for(var j=0;j<chain.length;j++){ var e2=chain[j]; enemyHit(e2,p.atk*2.4*calcMult('符','thunder'),true,'magic'); S.beams.push({x1:(j?chain[j-1].x:p.x),y1:(j?chain[j-1].y:p.y),x2:e2.x,y2:e2.y,life:0.2,kind:'thunder'}); if(e2.hp<=0) killEnemy(e2); } }},
       shouling:{name:'兽灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
       shuling:{name:'树灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
       qiling:{name:'器灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}},
-      base_sword:{name:'基础剑·挥砍',sys:'剑',baseCd:0.6,dmgMul:1.1,fire:function(p){ var ne=nearestEnemy(p.x,p.y); var R=95,half=Math.PI/2; var base=ne?Math.atan2(ne.y-p.y,ne.x-p.x):-Math.PI/2; var m=calcMult('剑',null); var n=swordArcs(p); for(var a=0;a<n;a++){ var ang=base+(a-(n-1)/2)*0.30;  for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; var dx=en.x-p.x,dy=en.y-p.y,dist=Math.hypot(dx,dy);   if(dist<=R+en.r){ var da=Math.abs(((Math.atan2(dy,dx)-ang+Math.PI*3)%(Math.PI*2))-Math.PI);    if(da<=half){ enemyHit(en,p.atk*1.05*m*swArcMul(p,1),true,'phys'); if(en.hp<=0) killEnemy(en); } } }  S.beams.push({x:p.x,y:p.y,r:R,ang:ang,half:half,life:0.18,kind:'sector'}); } }},
-      base_talisman:{name:'基础符·符箓',sys:'符',baseCd:0.7,dmgMul:1.35,fire:function(p){ var ne=nearestEnemy(p.x,p.y); if(!ne) return; S.projectiles.push({x:p.x,y:p.y,tx:ne.x,ty:ne.y,dmg:p.atk*1.12,speed:300,life:3,kind:'talisman',homing:1,aoe:65,rot:Math.random()*6.28}); }},
+      base_sword:{name:'基础剑·挥砍',sys:'剑',baseCd:0.6,dmgMul:1.1,fire:function(p){ var ne=pickTarget(p); var R=95,half=Math.PI/2; var base=ne?Math.atan2(ne.y-p.y,ne.x-p.x):-Math.PI/2; var m=calcMult('剑',null); var n=swordArcs(p); for(var a=0;a<n;a++){ var ang=base+(a-(n-1)/2)*0.30;  for(var i=S.enemies.length-1;i>=0;i--){ var en=S.enemies[i]; var dx=en.x-p.x,dy=en.y-p.y,dist=Math.hypot(dx,dy);   if(dist<=R+en.r){ var da=Math.abs(((Math.atan2(dy,dx)-ang+Math.PI*3)%(Math.PI*2))-Math.PI);    if(da<=half){ enemyHit(en,p.atk*1.05*m*arcMul(a),true,'phys'); if(en.hp<=0) killEnemy(en); } } }  S.beams.push({x:p.x,y:p.y,r:R,ang:ang,half:half,life:0.18,kind:'sector'}); } }},
+      base_talisman:{name:'基础符·符箓',sys:'符',baseCd:0.7,dmgMul:1.35,fire:function(p){ var ne=pickTarget(p); if(!ne) return; S.projectiles.push({x:p.x,y:p.y,tx:ne.x,ty:ne.y,dmg:p.atk*1.12,speed:300,life:3,kind:'talisman',homing:1,aoe:65,rot:Math.random()*6.28}); }},
       base_spirit:{name:'基础灵',sys:'灵',baseCd:999,dmgMul:0,fire:function(){}}
     };
     var BASEMAP={剑:'base_sword',符:'base_talisman',灵:'base_spirit'};
@@ -184,7 +206,7 @@
       if(_hw('jiangang') && !has('or_jb')) arr.push({id:'or_jb',rarity:'orange',unique:true,build:'剑',label:'传说·罡气外放（弃护体·范围+1000%）',apply:function(x){x.jgBlaze=true;},_s:['剑']});
       if((_hw('feijian')||_hw('firefu')||_hw('shuling')) && !has('or_ent')) arr.push({id:'or_ent',rarity:'orange',unique:true,build:'通',label:'传说·熵增（DOT叠加上限5→20）',apply:function(x){x.dotCap=20;},_s:['剑','符','灵']});
       if(_hw('jujian') && !has('or_gbs')) arr.push({id:'or_gbs',rarity:'orange',unique:true,build:'剑',label:'传说·裂空巨剑（一次3道·各60%）',apply:function(x){x.gbSalvo=true;},_s:['剑']});
-      if(_hw('thunderfu') && !has('or_tb')) arr.push({id:'or_tb',rarity:'orange',unique:true,build:'符',label:'传说·雷霆贯顶（雷优先劈妖王）',apply:function(x){x.thunderBoss=true;},_s:['符']});
+      if(_hw('thunderfu') && !has('or_tb')) arr.push({id:'or_tb',rarity:'orange',unique:true,build:'符',label:'传说·雷霆贯顶（雷优先劈妖王）',apply:function(x){x.bossFirst=true;},_s:['符']});
       if(_hw('thunderfu') && !has('or_tc')) arr.push({id:'or_tc',rarity:'orange',unique:true,build:'符',label:'传说·雷链延展（链数+2）',apply:function(x){x.chain2=true;},_s:['符']});
       if(_hw('feijian') && !has('or_mf')) arr.push({id:'or_mf',rarity:'orange',unique:true,build:'剑',label:'传说·万剑齐发（飞剑+2道）',apply:function(x){x.extraFly=2;},_s:['剑']});
       if(_hw('firefu') && !has('or_fw')) arr.push({id:'or_fw',rarity:'orange',unique:true,build:'符',label:'传说·焚天火海（火域范围+50%）',apply:function(x){x.fireWide=true;},_s:['符']});
@@ -289,7 +311,7 @@
         if(e.type==='boss'){ var spd2=e.speed; e.x+=ex/d*spd2*dt; e.y+=ey/d*spd2*dt; if(e.hp/e.maxHp<0.5) e.phase=2; e.skillCd=(e.skillCd||0)-dt; if(e.skillCd<=0){ e.skillCd=(e.phase===2?2.0:3.2); e.atkT=0.85; bossSkill(e,p); } }
         else if(e.stun>0||e.freeze>0){ if(e.stun>0)e.stun-=dt; if(e.freeze>0){ e.freeze-=dt; } }
         else if(e.type==='archer'){ if(d>200){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } else if(d<150){ e.x-=ex/d*spd*0.7*dt; e.y-=ey/d*spd*0.7*dt; } e.shootCd=(e.shootCd||0)-dt; if(e.shootCd<=0 && d<270){ e.shootCd=1.3; e.atkT=0.5; var tn=d||1; S.eproj.push({x:e.x,y:e.y,vx:ex/tn*180,vy:ey/tn*180,dmg:e.dmg,life:2.2}); } }
-        else if(e.type==='elite'){ if(d>e.r+p.r+4){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } e.slamCd=(e.slamCd||2.5)-dt; if(e.slamCd<=0 && d<175){ e.slamCd=3.4; e.atkT=0.75; hurtPlayer(e.dmg*1.6); S.beams.push({x:e.x,y:e.y+e.r*0.6,r:104,life:0.5,kind:'slam'}); } }
+        else if(e.type==='elite'){ if(d>e.r+p.r+4){ e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; } e.slamCd=(e.slamCd||2.5)-dt; var _SR=e.slamR||112; if(e.slamCd<=0){ e.slamCd=3.4; e.atkT=0.75; if(d<=_SR+p.r){ hurtPlayer(e.dmg*1.6); } S.beams.push({x:e.x,y:e.y,r:_SR,life:0.5,kind:'slam'}); } }
         else { e.x+=ex/d*spd*dt; e.y+=ey/d*spd*dt; }
         if(d<e.r+p.r){ e.atkT=0.45; var _bl=hurtPlayer(e.dmg*dt*2,true); if(!_bl && p.reflect){ e.hp-=e.dmg*dt*2*p.reflect*3; if(e.hp<=0){ killEnemy(e); i--; } } } }
       // 轻量分离：敌人重叠时互相推开(防穿模堆叠)
