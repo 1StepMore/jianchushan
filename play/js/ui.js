@@ -301,8 +301,15 @@
     }
     // —— 地面装饰层（石头/草丛/枯树/石板）：固定种子的散点，让场景不再是空毯子 ——
     if(!window.__DECOR){ var _sd=987654321, _rnd=function(){ _sd=(_sd*1103515245+12345)&0x7fffffff; return _sd/0x7fffffff; };
-      var _ks=['decor_grass','decor_grass','decor_grass','decor_rock','decor_slab','decor_deadtree'], _d=[];
-      for(var _di=0;_di<30;_di++){ _d.push({ k:_ks[Math.floor(_rnd()*_ks.length)], x:10+_rnd()*(CONFIG.W-20), y:96+_rnd()*(CONFIG.H-190), s:0.55+_rnd()*0.65, a:(_rnd()-0.5)*0.35, al:0.42+_rnd()*0.32 }); }
+      // 簇状分布：先选区中心，再在中心周围撒 2-5 个同族物件；中心避开发育区(玩家出生与 Boss 圈)
+      var _d=[], _CL=[['decor_grass',3,5],['decor_grass',2,4],['decor_rock',2,4],['decor_slab',1,3],['decor_deadtree',1,2],['decor_grass',3,5],['decor_slab',2,3],['decor_rock',2,3]];
+      for(var _ci=0;_ci<_CL.length;_ci++){ var _k=_CL[_ci][0], _n=_CL[_ci][1]+Math.floor(_rnd()*(_CL[_ci][2]-_CL[_ci][1]+1));
+        var _cx=18+_rnd()*(CONFIG.W-36), _cy=110+_rnd()*(CONFIG.H-215), _rr=16+_rnd()*26;
+        if(Math.abs(_cx-CONFIG.W/2)<52 && Math.abs(_cy-CONFIG.H*0.62)<70){ _cx=(_cx<CONFIG.W/2)?_cx-60:_cx+60; }
+        for(var _nj=0;_nj<_n;_nj++){ var _ang=_rnd()*6.283, _rad=_rr*(0.25+0.75*_rnd());
+          _d.push({ k:_k, x:_cx+Math.cos(_ang)*_rad, y:_cy+Math.sin(_ang)*_rad*0.72,
+                    s:(_k==='decor_deadtree'?0.85:0.5)+_rnd()*0.45, a:(_rnd()-0.5)*0.4, al:0.40+_rnd()*0.30 }); } }
+      _d.sort(function(a,b){ return a.y-b.y; });   // 按 y 排序，远者先画，避免成簇互相压边
       window.__DECOR=_d; }
     (function(){ var _sm2=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
       for(var _i=0;_i<window.__DECOR.length;_i++){ var _o=window.__DECOR[_i], _im=IMG[_o.k];
@@ -353,7 +360,7 @@
       { var _shw=(e.type==='boss')?1.30:((e.type==='elite')?1.00:0.88), _sha=(e.type==='boss')?0.30:0.24;
         ctx.save(); ctx.globalAlpha=_sha; ctx.fillStyle='#000'; ctx.beginPath();
         ctx.ellipse(e.x, e.y+e.r*0.92, e.r*_shw, e.r*0.30, 0, 0, 7); ctx.fill(); ctx.restore(); }
-      if(e.type==='boss'){ ctx.save(); ctx.globalAlpha=0.34+0.10*Math.sin(performance.now()/170); ctx.fillStyle='#5a0d0d'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.95,0,7); ctx.fill(); ctx.globalAlpha=0.55; ctx.strokeStyle='#8a1a1a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.95,0,7); ctx.stroke(); ctx.restore(); }
+      if(e.type==='boss'){ ctx.save(); ctx.globalAlpha=0.13+0.05*Math.sin(performance.now()/190); ctx.fillStyle='#3a0a08'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.45,0,7); ctx.fill(); ctx.globalAlpha=0.22; ctx.strokeStyle='#6e1b17'; ctx.lineWidth=2; ctx.setLineDash([10,8]); ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.45,0,7); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
       if(e.type==='elite' && (e.slamCd||0)<0.75){ var _ke=1-((e.slamCd||0)/0.75); if(IMG.fx_crack.complete&&IMG.fx_crack.naturalWidth){ var _cs=((e.slamR||112)*2*0.92)*(0.62+0.38*_ke);  ctx.save(); ctx.globalAlpha=(0.35+0.5*_ke)*(0.8+0.2*Math.sin(performance.now()/90)); ctx.translate(e.x,e.y+e.r*0.75);  ctx.drawImage(IMG.fx_crack,-_cs/2,-_cs/2,_cs,_cs); ctx.restore(); } else { ctx.save(); ctx.globalAlpha=0.18+0.25*_ke; ctx.fillStyle='#2a1a10';  ctx.beginPath(); ctx.ellipse(e.x,e.y+e.r*0.7,(e.r*1.6)*(0.5+0.5*_ke),(e.r*0.7)*(0.5+0.5*_ke),0,0,7); ctx.fill(); ctx.restore(); } }
       if(e.type==='boss' && (e.skillCd||0)<0.7){ var _pc2=(e.skillN||0)%3, _cl2=_pc2===0?'#ff5a5a':(_pc2===1?'#ffe066':'#7fd0ff'), _kb2=1-((e.skillCd||0)/0.7); if(IMG.fx_ring.complete&&IMG.fx_ring.naturalWidth){ var _bs2=(e.r*1.7+_kb2*46)*2; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.5+0.4*_kb2; ctx.drawImage(IMG.fx_ring,e.x-_bs2/2,e.y-_bs2/2,_bs2,_bs2); ctx.globalAlpha=0.35*_kb2; ctx.fillStyle=_cl2; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*(1.2+_kb2*0.6),0,7); ctx.fill(); ctx.restore(); } }
       if(e.type==='archer'){ var _chg=Math.max(0,1-((e.shootCd||0)/0.55)); if(_chg>0){ var _ox=e.x+Math.cos(_a)*e.r*1.5, _oy=e.y+Math.sin(_a)*e.r*1.5, _ors=4+_chg*7; ctx.save(); ctx.globalAlpha=0.35+0.55*_chg; if(IMG.fx_orb.complete&&IMG.fx_orb.naturalWidth){ ctx.shadowColor='#59f0c8'; ctx.shadowBlur=12*_chg; ctx.drawImage(IMG.fx_orb,_ox-_ors/2,_oy-_ors/2,_ors,_ors); } else { ctx.fillStyle='#59f0c8'; ctx.beginPath(); ctx.arc(_ox,_oy,_ors*0.4,0,7); ctx.fill(); } ctx.restore(); } }
