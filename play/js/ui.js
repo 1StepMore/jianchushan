@@ -395,7 +395,7 @@
       ctx.font='bold 12px "FusionPixel","Courier New",monospace'; ctx.textBaseline='alphabetic';
       function ptxt(s,x,y,col){ ctx.fillStyle='#000'; ctx.fillText(s,x+1,y+1); ctx.fillStyle=col||'#ffe066'; ctx.fillText(s,x,y); }
       ptxt('HP '+Math.max(0,Math.round(S.player.hp))+'/'+S.player.maxHp,8,18);
-      ptxt('LV'+S.level+'  KILL '+S.kills+'  T'+Math.floor(S.time)+'s',8,34,'#bfe9ff');
+      ptxt('境界 '+S.level+'  斩 '+S.kills+'  刻 '+Math.floor(S.time),8,34,'#bfe9ff');
       var segs=20, sw=10, gap=1, x0=8, y0=40, lit=Math.round(segs*Math.max(0,S.player.hp)/S.player.maxHp);
       for(var si=0;si<segs;si++){ ctx.fillStyle = si<lit ? '#8affc1' : '#3a2b22'; ctx.fillRect(x0+si*(sw+gap), y0, sw, 9); ctx.strokeStyle='#0a0e14'; ctx.lineWidth=1; ctx.strokeRect(x0+si*(sw+gap), y0, sw, 9); }
       var need=(eng.expNeed?eng.expNeed():1)||1; var ew=200, ex=8, ey=56;
