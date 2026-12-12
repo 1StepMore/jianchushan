@@ -66,9 +66,9 @@
   var picksNeeded=1, lastRenderLv=-1, adUsed=false;
   function renderCards(){
     if(eng.S.level!==lastRenderLv){ picksNeeded=1; adUsed=false; lastRenderLv=eng.S.level; }
-    var box=$('cards'); box.innerHTML=''; var RC={white:'#e6e6e6',green:'#7ad86b',blue:'#5fa8ff',purple:'#b06bff',orange:'#ff9a3c'};
+    var box=$('cards'); box.innerHTML=''; var RC={white:'#e6e6e6',green:'#7ad86b',blue:'#5fa8ff',purple:'#b06bff',orange:'#ff9a3c',curse:'#ff3ad0'};
     var tip=document.createElement('div'); tip.style.cssText='width:100%;text-align:center;color:#ffe066;font:bold 13px "Courier New",monospace;margin:0 0 6px'; tip.textContent='选 '+picksNeeded+' 张'+(picksNeeded===1?'（看广告可多选1）':''); box.appendChild(tip);
-    eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=RC[u.rarity]||'#e6e6e6'; b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id);
+    eng.S.pending.forEach(function(u,i){ var b=document.createElement('button'); b.className='card'; var col=u.curse?RC.curse:(RC[u.rarity]||'#e6e6e6'); b.style.borderColor=col; b.style.boxShadow='0 0 0 2px '+col+', 4px 4px 0 #0a0e14'; b.style.color=col; b.textContent=(u.build?'【'+u.build+'】':'')+(u.label||u.id);
       b.onclick=function(){ var idx=eng.S.pending.indexOf(u); if(idx<0) return; eng.applyUpgrade(idx); picksNeeded--; if(picksNeeded<=0){ eng.endLevel(); picksNeeded=1; syncUI(); } else { renderCards(); } }; box.appendChild(b); if(u.id){ var bn=document.createElement('button'); bn.textContent='🚫禁'; bn.style.cssText='align-self:flex-end;margin:-6px 0 2px;background:#1a1414;color:#ff6b6b;border:1px solid #ff6b6b;border-radius:4px;font-size:11px;padding:2px 8px'; bn.onclick=function(ev){ ev.stopPropagation(); eng.banUpgrade(u.id); renderCards(); }; box.appendChild(bn); } });
     var _isWeap = eng.S.pending.some(function(u){ return u.kind==='addslot' || u.kind==='evolve'; });
     if(picksNeeded===1 && !adUsed && eng.S.pending.length>1 && !_isWeap){
@@ -153,8 +153,38 @@
   var _cxClose=document.getElementById('codexClose'); if(_cxClose) _cxClose.onclick=function(){ document.getElementById('codex').classList.remove('show'); var m=document.getElementById('menu'); if(m) m.classList.add('show'); };
   var _cxDClose=document.getElementById('codexDetailClose'); if(_cxDClose) _cxDClose.onclick=function(){ document.getElementById('codexDetail').classList.remove('show'); renderCodex(); document.getElementById('codex').classList.add('show'); };
 
-  function drawSpr(img,cx,cy,h,color,r){
-    if(img && img.complete && img.naturalWidth){ var w=h*img.naturalWidth/img.naturalHeight; ctx.drawImage(img,cx-w/2,cy-h/2,w,h); }
+  /* 贴图主体框缓存：按 alpha 内容（而非画布）绘制，避免"图内留白多 ⇒ 游戏里看着偏小"。
+     这样攻击帧不必被硬放大去凑尺寸（放大=糊），三态尺寸天然一致。 */
+  var _cbox = {};
+  function contentBox(img){
+    if(!img || !img.complete || !img.naturalWidth) return null;
+    var key = img.src;
+    if(_cbox[key]) return _cbox[key];
+    try{
+      var c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight;
+      var g=c.getContext('2d'); g.drawImage(img,0,0);
+      var d=g.getImageData(0,0,c.width,c.height).data, x0=c.width,y0=c.height,x1=-1,y1=-1;
+      for(var y=0;y<c.height;y++) for(var x=0;x<c.width;x++){
+        if(d[(y*c.width+x)*4+3] > 40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      }
+      var box = (x1<0) ? null : {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+      _cbox[key]=box; return box;
+    }catch(e){ _cbox[key]=null; return null; }
+  }
+
+  function drawSpr(img,cx,cy,h,color,r,byW){
+    if(img && img.complete && img.naturalWidth){
+      var box=contentBox(img);
+      if(box && box.h>0 && box.h<img.naturalHeight){
+        // 按主体绘制：默认按高度（h=目标主体高）；byW=true 时按宽度（h 当作目标主体宽）。
+        // 攻击帧（横向扑/拉长）必须按宽度对齐——否则按高度放大会把"扑咬"放大成"变大一号"。
+        var k=(byW? h/box.w : h/box.h), W=img.naturalWidth*k, H=img.naturalHeight*k;
+        var ox=(box.x+box.w/2)*k - img.naturalWidth*k/2, oy=(box.y+box.h/2)*k - img.naturalHeight*k/2;
+        ctx.drawImage(img, cx-W/2+ox, cy-H/2+oy, W, H);
+      } else {
+        var w=h*img.naturalWidth/img.naturalHeight; ctx.drawImage(img,cx-w/2,cy-h/2,w,h);
+      }
+    }
     else { ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,r||10,0,7); ctx.fill(); }
   }
   function drawEnemyStatus(e){
@@ -216,7 +246,8 @@
       var _mv=(Math.abs(e.x-(e._px===undefined?e.x:e._px))+Math.abs(e.y-(e._py===undefined?e.y:e._py)))>0.35; e._px=e.x; e._py=e.y;
       var _bob=_mv?Math.sin(performance.now()/105+e.x)*2.0:Math.sin(performance.now()/260+e.x)*0.7;
       if(e.freeze>0){ ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle='#bfeaff'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r+3,0,7); ctx.fill(); ctx.restore(); }
-      drawSpr(img, e.x+_lx, e.y+_ly+_bob, hs*(_atk?1.12:1), C.enemy, e.r);
+      var _isAtk = !!(_ek && img===IMG[_ek+'_atk']);
+      drawSpr(img, e.x+_lx, e.y+_ly+_bob, _isAtk? hs*1.35 : hs, C.enemy, e.r, _isAtk);
       if(e.hitT>0 && !(img===IMG[(_ek||'')+'_hit'])){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(0.45,e.hitT/0.12*0.45); ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob,e.r*1.15,0,7); ctx.fill(); ctx.restore(); }
       if(e.type==='elite'){ ctx.save(); ctx.fillStyle='#c86bff'; for(var _cr=-1;_cr<=1;_cr++){ var _cx=e.x+_lx+_cr*e.r*0.55, _cy=e.y+_ly+_bob-e.r*1.35; ctx.beginPath(); ctx.moveTo(_cx-4,_cy+6); ctx.lineTo(_cx,_cy-7); ctx.lineTo(_cx+4,_cy+6); ctx.closePath(); ctx.fill(); } ctx.fillStyle='#ffd24a'; ctx.beginPath(); ctx.arc(e.x+_lx,e.y+_ly+_bob-e.r*0.2,2.4,0,7); ctx.fill(); ctx.restore(); }
       if(e.type==='boss' && e.phase===2){ ctx.save(); ctx.globalAlpha=0.5+0.2*Math.sin(performance.now()/90); ctx.strokeStyle='#ff3a3a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*1.5,0,7); ctx.stroke(); ctx.restore(); }
