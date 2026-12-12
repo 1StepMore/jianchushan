@@ -25,9 +25,8 @@
   // 素材优先：有 ogg 就走 <audio>；取不到才回落到振荡器合成（离线兜底）
   var SFX={}, SFX_FILES={hit_light:'assets/sfx/hit_light.ogg',hit_crit:'assets/sfx/hit_crit.ogg',hurt:'assets/sfx/hurt.ogg',swing:'assets/sfx/swing.ogg',coin:'assets/sfx/coin.ogg',dash:'assets/sfx/dash.ogg',levelup:'assets/sfx/levelup.ogg',boss:'assets/sfx/boss.ogg',win:'assets/sfx/win.ogg',die:'assets/sfx/die.ogg'};
   function loadSfx(){ for(var k in SFX_FILES){ try{ var a=new Audio(SFX_FILES[k]); a.preload='auto'; SFX[k]=a; }catch(e){} } }
-  function playSfx(k,vol){ if(muted) return false; var a=SFX[k]; if(!a) return false; try{ a.currentTime=0; a.volume=(vol==null?0.55:vol); var p=a.play(); if(p&&p.catch) p.catch(function(){
+  function playSfx(k,vol){ if(muted) return false; var a=SFX[k]; if(!a) return false; try{ a.currentTime=0; a.volume=(vol==null?0.55:vol); var p=a.play(); if(p&&p.catch) p.catch(function(){}); return true; }catch(e){ return false; } }
   var SWORD_SPR_ROT=-2.109; // 贴图剑尖朝左下(120.8°)，减掉它剑尖才朝飞行方向
-}); return true; }catch(e){ return false; } }
   loadSfx();
   function sfxHit(crit){ if(playSfx(crit?'hit_crit':'hit_light',crit?0.6:0.34)) return; beep(260+Math.random()*90,0.05,'square',0.035); }
   function sfxLevel(){ if(playSfx('levelup',0.6)) return; beep(520,0.12,'triangle',0.08); setTimeout(function(){beep(720,0.14,'triangle',0.08);},90); }
