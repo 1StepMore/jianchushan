@@ -291,6 +291,15 @@
   }
   function render(){
     var S=eng.S, C=CONFIG.colors;
+    // —— NaN 兜底：任何一个脏字段都会让 createRadialGradient/translate 抛错 → 整帧挂 → 游戏看似冻死
+    (function(){ var _fix=function(o,fx,df){ if(!o) return; if(o.x1!==undefined||o.x2!==undefined) return;   // 线段型雷不补点状字段
+        if(o[fx]===undefined || !isFinite(o[fx])) o[fx]=df; };
+      ['beams','projectiles','eproj','zones','orbs','enemies','dmgs'].forEach(function(k){
+        var A=S[k]; if(!A||!A.length) return;
+        for(var i=0;i<A.length;i++){ var o=A[i]; if(!o) continue;
+          _fix(o,'x',0); _fix(o,'y',0); _fix(o,'r',12); _fix(o,'life',0.2);
+          if(o.maxLife!==undefined && (!isFinite(o.maxLife)||o.maxLife<=0)) o.maxLife=Math.max(0.01,o.life);
+        } }); })();
     ctx.fillStyle=C.bg; ctx.fillRect(0,0,CONFIG.W,CONFIG.H);
     var _bgImg=((S.stage||1)>=2 && IMG.bg2.complete && IMG.bg2.naturalWidth)?IMG.bg2:IMG.bg;
     if(_bgImg.complete && _bgImg.naturalWidth){
@@ -439,7 +448,10 @@
       (function(){
         var _t=IMG['vfx_'+b.kind];
         if(!_t || !_t.complete || !_t.naturalWidth) return;
-        var _ml=(b.maxLife||0.45), _P=1-Math.max(0,b.life)/_ml;         // 0→1 生命周期
+        // 线段型雷（只有 x1/y1/x2/y2，无 x/y/r）不能用点状贴图 → 直接跳过，避免 NaN 进 createRadialGradient
+        if(!isFinite(b.x)||!isFinite(b.y)||!isFinite(b.r)||b.r<=0) return;
+        var _ml=(isFinite(b.maxLife)&&b.maxLife>0)?b.maxLife:0.45;
+        var _P=isFinite(b.life)?Math.max(0,Math.min(1,1-Math.max(0,b.life)/_ml)):0.5;   // 0→1 生命周期
         var _floor=(b.kind==='earth'||b.kind==='water');                 // 地面型：压扁 + 不旋太狠
         var _sc=b.r*(b.kind==='earth'?3.4:2.9)*(0.55+0.70*_P);
         var _sd=((b.x*0.017+b.y*0.031)%1)*6.283;
@@ -451,7 +463,7 @@
         ctx.drawImage(_t,-_sc/2,-_sc/2,_sc,_sc);
         // 命中点实心闪光（water 是空心环，靠这层给"打到了"的反馈）
         ctx.rotate(-(_sd+_P*(_floor?0.35:1.1)));
-        var _cr=b.r*(0.85-0.35*_P);
+        var _cr=b.r*(0.85-0.35*_P); if(!isFinite(_cr)||_cr<=0) _cr=Math.max(4,(isFinite(b.r)?b.r:16)*0.6);
         var _cg=ctx.createRadialGradient(0,0,0,0,0,Math.max(1,_cr));
         _cg.addColorStop(0,'rgba(255,255,255,'+(0.85*(1-_P)).toFixed(3)+')');
         _cg.addColorStop(0.55,'rgba(255,255,255,'+(0.28*(1-_P)).toFixed(3)+')');
