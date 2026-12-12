@@ -6,6 +6,14 @@
   IMG.wolf_atk.src='assets/spr_wolf_atk.png'; IMG.archer_atk.src='assets/spr_archer_atk.png'; IMG.elite_atk.src='assets/spr_elite_atk.png'; IMG.boss_atk.src='assets/spr_boss_atk.png'; IMG.tree_atk.src='assets/spr_tree_atk.png';
   IMG.wolf_hit.src='assets/spr_wolf_hit.png'; IMG.archer_hit.src='assets/spr_archer_hit.png'; IMG.elite_hit.src='assets/spr_elite_hit.png'; IMG.boss_hit.src='assets/spr_boss_hit.png'; IMG.tree_hit.src='assets/spr_tree_hit.png'; IMG.fx_ring.src='assets/fx_ring.png'; IMG.fx_crack=new Image(); IMG.fx_crack.src='assets/fx_crack.png';
   IMG.player_atk.src='assets/spr_player_atk.png'; IMG.player_hit.src='assets/spr_player_hit.png'; IMG.player_dash.src='assets/spr_player_dash.png'; IMG.fx_orb.src='assets/fx_orb.png';
+  // —— 三个道途各自的角色贴图（2026-12-12 换用同款 Qwen-Image 画风）——
+  ['player_sword','player_fu','player_ling'].forEach(function(k){ IMG[k]=new Image(); IMG[k].src='assets/spr_'+k+'.png';
+    ['_atk','_hit'].forEach(function(sfx){ IMG[k+sfx]=new Image(); IMG[k+sfx].src='assets/spr_'+k+sfx+'.png'; }); });
+  // —— 地面装饰（石头/草丛/枯树/石板）——
+  ['decor_rock','decor_grass','decor_deadtree','decor_slab'].forEach(function(k){ IMG[k]=new Image(); IMG[k].src='assets/'+k+'.png'; });
+  var CHAR_IMG={swordsman:'player_sword', fushi:'player_fu', lingmei:'player_ling'};
+  function playerImgSet(){ var k=CHAR_IMG[(eng.S&&eng.S.char)||'swordsman']||'player_sword';
+    if(IMG[k] && IMG[k].complete && IMG[k].naturalWidth) return k; return 'player'; }
   var eng = createEngine(CONFIG, window.HermesStorage.makeStorage(window));
   // ===== 音效 + BGM（WebAudio 合成，0 素材）=====
   var AC=null, muted=(localStorage.getItem('xxl_mute')==='1'), bgmTimer=null;
@@ -291,6 +299,18 @@
         ctx.globalAlpha=((S.stage||1)>=2?0.96:0.85); ctx.drawImage(_bgImg,Math.floor((CONFIG.W-dw)/2),Math.floor((CONFIG.H-dh)/2),dw,dh); }
       ctx.imageSmoothingEnabled=_sm; ctx.globalAlpha=1;
     }
+    // —— 地面装饰层（石头/草丛/枯树/石板）：固定种子的散点，让场景不再是空毯子 ——
+    if(!window.__DECOR){ var _sd=987654321, _rnd=function(){ _sd=(_sd*1103515245+12345)&0x7fffffff; return _sd/0x7fffffff; };
+      var _ks=['decor_grass','decor_grass','decor_grass','decor_rock','decor_slab','decor_deadtree'], _d=[];
+      for(var _di=0;_di<30;_di++){ _d.push({ k:_ks[Math.floor(_rnd()*_ks.length)], x:10+_rnd()*(CONFIG.W-20), y:96+_rnd()*(CONFIG.H-190), s:0.55+_rnd()*0.65, a:(_rnd()-0.5)*0.35, al:0.42+_rnd()*0.32 }); }
+      window.__DECOR=_d; }
+    (function(){ var _sm2=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
+      for(var _i=0;_i<window.__DECOR.length;_i++){ var _o=window.__DECOR[_i], _im=IMG[_o.k];
+        if(!_im || !_im.complete || !_im.naturalWidth) continue;
+        var _hh=30*_o.s, _ww=_hh*_im.naturalWidth/_im.naturalHeight;
+        ctx.save(); ctx.globalAlpha=_o.al; ctx.translate(_o.x,_o.y); ctx.rotate(_o.a);
+        ctx.drawImage(_im,-_ww/2,-_hh/2,_ww,_hh); ctx.restore(); }
+      ctx.imageSmoothingEnabled=_sm2; })();
     if((S.stage||1)>=2){
       var _rg=ctx.createRadialGradient(CONFIG.W/2,CONFIG.H*0.72,20,CONFIG.W/2,CONFIG.H*0.72,CONFIG.H*0.6);
       _rg.addColorStop(0,'rgba(255,110,30,0.11)'); _rg.addColorStop(1,'rgba(255,110,30,0)');
@@ -376,7 +396,14 @@
       drawSpr(im,c.x,c.y,baseH*scale,ring,10);
       if(isBeast){ ctx.strokeStyle='#ffe066'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(c.x,c.y,baseH*0.5,0,7); ctx.stroke(); }
       ctx.fillStyle=ring; ctx.beginPath(); ctx.arc(c.x,c.y-baseH*0.58,3,0,7); ctx.fill(); });
-    if(S.player){ var _pimg=(S.player.atkAnim>0 && IMG.player_atk.complete && IMG.player_atk.naturalWidth)?IMG.player_atk:((S.player.dashT>0 && IMG.player_dash.complete && IMG.player_dash.naturalWidth)?IMG.player_dash:((S.player.flashT>0 && IMG.player_hit.complete && IMG.player_hit.naturalWidth)?IMG.player_hit:IMG.player));
+    // 玩家落地投影（与敌人一致，去掉"贴纸感"）
+    if(S.player){ var _pr=(S.player.r||13); ctx.save(); ctx.globalAlpha=0.28; ctx.fillStyle='#000';
+      ctx.beginPath(); ctx.ellipse(S.player.x, S.player.y+_pr*0.95, _pr*0.92, _pr*0.32, 0, 0, 7); ctx.fill(); ctx.restore();
+      // 道途色带：剑客玉青 / 符师朱红 / 灵媒苔绿 —— 小尺寸下靠颜色区分职业
+      var _cc=({swordsman:'#7FD8C4',fushi:'#E0563C',lingmei:'#8AFFC1'})[eng.S.char]||'#7FD8C4';
+      ctx.save(); ctx.globalAlpha=0.40; ctx.strokeStyle=_cc; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(S.player.x, S.player.y+_pr*0.85, _pr*1.20, 0.18*Math.PI, 0.82*Math.PI); ctx.stroke(); ctx.restore(); }
+    if(S.player){ var _pk=playerImgSet(); var _IA=IMG[_pk+'_atk']||IMG.player_atk, _IH=IMG[_pk+'_hit']||IMG.player_hit, _ID=IMG.player_dash; var _pimg=(S.player.atkAnim>0 && _IA && _IA.complete && _IA.naturalWidth)?_IA:((S.player.dashT>0 && _ID.complete && _ID.naturalWidth)?_ID:((S.player.flashT>0 && _IH && _IH.complete && _IH.naturalWidth)?_IH:(IMG[_pk]||IMG.player)));
       drawSpr(_pimg,S.player.x,S.player.y,36,C.player,S.player.r);
       if(S.player.invuln>0){ ctx.save(); ctx.globalAlpha=0.45+0.25*Math.sin(performance.now()/40); ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(S.player.x,S.player.y,20,0,7); ctx.stroke(); ctx.restore(); }
       if(stick){ ctx.save(); ctx.globalAlpha=0.35; ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(stick.ox,stick.oy,46,0,7); ctx.stroke(); var _qdx=stick.x-stick.ox,_qdy=stick.y-stick.oy,_qm=Math.hypot(_qdx,_qdy)||1,_qcl=Math.min(46,_qm); ctx.fillStyle='#dff4ff'; ctx.beginPath(); ctx.arc(stick.ox+_qdx/_qm*_qcl,stick.oy+_qdy/_qm*_qcl,16,0,7); ctx.fill(); ctx.restore(); }
