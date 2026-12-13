@@ -13,7 +13,7 @@
   :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);}
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
   .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    background:rgba(10,14,20,.86);box-sizing:border-box;text-align:center;
+    background:rgba(10,14,20,.86);box-sizing:border-box;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
     padding:calc(20px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal));}
   .overlay.show{display:flex;}
   h2{margin:0;font-size:22px;}
@@ -144,6 +144,7 @@
   window.addEventListener('unhandledrejection', function(e){ showErr('Promise 未捕获：'+((e.reason&&(e.reason.stack||e.reason.message))||e.reason)); });
 })();
 </script>
+<script src="js/i18n.js"></script>
 <script src="js/config.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/adadapter.js"></script>
