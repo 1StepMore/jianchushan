@@ -79,6 +79,12 @@
     ['Promise 未捕获', 'Unhandled promise'],
     ['见浮光而不知其来，则精魅已在侧。', 'See a glimmer you cannot trace — the spirit is already beside you.'],
     ['正在搬运山门…', 'Loading the mountain gate…'],
+    ['复制诊断 / Copy', 'Copy'],
+    ['复制诊断', 'Copy'],
+    ['复制失败，手动选字', 'Copy failed — select manually'],
+    ['已复制 ✓', 'Copied ✓'],
+    ['收起 / Hide', 'Hide'],
+    ['收起', 'Hide'],
     // ===== 角色/道途/资源 =====
     ['出山', 'Chu Shan'],
     ['剑客', 'Swordsman'],

@@ -129,7 +129,8 @@
     try{
       var s=statsLoad(), S2=eng.S;
       s.runs.push({ t:Date.now(), result:result, sec:Math.round(S2.time||0), kills:S2.kills|0,
-                    lv:S2.level|0, char:S2.char||'?', diff:(S2.diff||'normal') });
+                    lv:S2.level|0, char:S2.char||'?', diff:(S2.diff||'normal'),
+                    firstLvSec: (S2._firstLvSec===undefined?null:Math.round(S2._firstLvSec)) });
       if(s.runs.length>50) s.runs=s.runs.slice(-50);
       statsSave(s);
     }catch(e){}
@@ -147,6 +148,8 @@
   function syncUI(){
     var st = eng.state;
     if(st==='playing') eng.S._logged=false;
+    // 首局引导度量：第一次升级发生在第几秒（判断"三选一"是否在前 30 秒被理解）
+    if(!eng.S._firstLvSec && (eng.S.level|0)>=2){ eng.S._firstLvSec = eng.S.time||0; }
     if((st==='dead'||st==='settle'||st==='victory') && !eng.S._logged){ eng.S._logged=true; logRun(st); }
     if (st==='menu') show('menu');
     else if (st==='dead'){ $('deadCoins').textContent = eng.S.baseCoins; var _ds=$('deadStats'); if(_ds)_ds.innerHTML=statsHtml(); show('dead'); }
@@ -648,5 +651,72 @@
   requestAnimationFrame(frame);
   // 长按不弹系统菜单（移动端 500ms 长按会选中/弹菜单，打断操作）
   document.addEventListener('contextmenu', function(e){ e.preventDefault(); }, {passive:false});
+  // ===== 真机诊断（?diag=1）=====
+  // 目的：把"只有真机能验证的三条"（音频解锁 / 安全区 / 切后台）压成一串可粘贴文本，
+  //      你只需在手机上打开一次、点一下「开始」，然后把这一串发我。
+  var DIAG = { t0: Date.now(), firstGestureMs: null, vis: 0 };
+  (function initDiagHooks(){
+    function mark(){ if (DIAG.firstGestureMs === null) DIAG.firstGestureMs = Date.now() - DIAG.t0; }
+    ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
+      document.addEventListener(ev, mark, { passive: true });
+    });
+    document.addEventListener('visibilitychange', function(){ DIAG.vis++; });
+  })();
+
+  window.__diag = function(){
+    var o = {};
+    try { o.ua = navigator.userAgent; } catch(e){}
+    try { o.viewport = innerWidth + 'x' + innerHeight; o.dpr = devicePixelRatio; o.screen = screen.width + 'x' + screen.height; } catch(e){}
+    try {
+      var p = document.createElement('div');
+      p.style.cssText = 'position:absolute;left:-9999px;top:0;' +
+        'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+      document.body.appendChild(p);
+      var cs = getComputedStyle(p);
+      o.safeArea = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join('/');
+      p.parentNode.removeChild(p);
+    } catch(e){}
+    try { o.audioState = AC ? AC.state : 'no-ctx'; } catch(e){}
+    try { o.firstGestureMs = DIAG.firstGestureMs; } catch(e){}
+    try { o.visibilityChanges = DIAG.vis; } catch(e){}
+    try { var m = JSON.parse(localStorage.getItem('xxl_meta') || 'null'); o.saveVer = m && m.v; } catch(e){}
+    try { o.state = eng.state; o.time = +(eng.S.time||0).toFixed(1); } catch(e){}
+    try { var s = window.__stats && window.__stats(); if (s) o.runs = s.runs; } catch(e){}
+    return o;
+  };
+
+  function buildDiagPanel(){
+    var box = document.createElement('div');
+    box.id = 'diagBox';
+    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;max-height:52vh;overflow:auto;' +
+      'background:rgba(8,12,18,.94);color:#bfe9ff;font:11px/1.5 ui-monospace,Menlo,monospace;padding:10px 12px;' +
+      'border-top:2px solid #2a3546;white-space:pre-wrap;word-break:break-all';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:8px;margin-bottom:6px';
+    var bCopy = document.createElement('button'), bHide = document.createElement('button');
+    bCopy.textContent = '复制诊断 / Copy'; bHide.textContent = '收起 / Hide';
+    [bCopy, bHide].forEach(function(b){ b.style.cssText = 'flex:1;padding:6px;border:2px solid #0a0e14;background:#1b2733;color:#cfe0f0;font:11px ui-monospace,monospace'; });
+    var pre = document.createElement('div');
+    function render(){
+      var d = window.__diag();
+      pre.textContent = 'DIAG v1\n' + Object.keys(d).map(function(k){ return k + ' = ' + (typeof d[k] === 'object' ? JSON.stringify(d[k]) : d[k]); }).join('\n');
+    }
+    bCopy.onclick = function(){
+      var txt = pre.textContent;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+        else { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+        bCopy.textContent = '已复制 ✓';
+      } catch(e){ bCopy.textContent = '复制失败，手动选字'; }
+      setTimeout(function(){ bCopy.textContent = '复制诊断 / Copy'; }, 1600);
+    };
+    bHide.onclick = function(){ box.remove(); };
+    bar.appendChild(bCopy); bar.appendChild(bHide);
+    box.appendChild(bar); box.appendChild(pre);
+    document.body.appendChild(box);
+    render();
+    setInterval(render, 1000);
+  }
+  if (/[?&]diag=1/.test(location.search)) setTimeout(buildDiagPanel, 600);
   window.__eng=eng; window.__st=function(){return eng.state;};
 })();
