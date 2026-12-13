@@ -40,7 +40,7 @@
   function startBGM(){ if(bgmTimer||muted) return; var notes=[220,262,294,262,220,196,262,294], i=0; bgmTimer=setInterval(function(){ if(!muted) beep(notes[i%notes.length],0.42,'triangle',0.028); i++; },480); }
   function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
   function unlockAudio(){ var a=ac(); if(a&&a.state==='suspended') a.resume(); startBGM(); }
-  var muteBtn=document.createElement('button'); muteBtn.id='muteBtn'; muteBtn.textContent=(muted?'🔇':'🔊'); muteBtn.style.cssText='position:fixed;top:8px;right:8px;z-index:50;width:34px;height:34px;border-radius:0;border:2px solid #0a0e14;background:#1c2636;color:#ffe066;font-size:15px;cursor:pointer'; document.body.appendChild(muteBtn);
+  var muteBtn=document.createElement('button'); muteBtn.id='muteBtn'; muteBtn.textContent=(muted?'🔇':'🔊'); muteBtn.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));z-index:50;width:34px;height:34px;border-radius:0;border:2px solid #0a0e14;background:#1c2636;color:#ffe066;font-size:15px;cursor:pointer'; document.body.appendChild(muteBtn);
   muteBtn.onclick=function(){ muted=!muted; localStorage.setItem('xxl_mute',muted?'1':'0'); muteBtn.textContent=(muted?'🔇':'🔊'); if(muted) stopBGM(); else { unlockAudio(); } };
   function renderTalents(){ var box=document.getElementById('talentPanel'); if(!box){ box=document.createElement('div'); box.id='talentPanel'; box.style.cssText='margin:12px auto 0;max-width:340px;text-align:left'; var set=document.getElementById('settle'); if(set) set.appendChild(box); }
     var pts=(eng.S.meta&&eng.S.meta.pts)||0; var nodes=(eng.talentNodes?eng.talentNodes():[]);
@@ -119,7 +119,7 @@
   // ——— 人物面板：属性 + 已选词条（点左上 📋 打开）———
   var panelBtn=document.createElement('button');
   panelBtn.id='panelBtn'; panelBtn.textContent='📋';
-  panelBtn.style.cssText='position:fixed;top:8px;left:8px;z-index:60;width:34px;height:34px;border-radius:0;border:2px solid #0a0e14;background:#1c2636;color:#ffe066;font-size:16px;cursor:pointer;display:none';
+  panelBtn.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));z-index:60;width:34px;height:34px;border-radius:0;border:2px solid #0a0e14;background:#1c2636;color:#ffe066;font-size:16px;cursor:pointer;display:none';
   var panelBox=document.createElement('div');
   panelBox.id='panelBox';
   panelBox.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(8,12,18,0.95);color:#e8eef6;display:none;overflow-y:auto;padding:14px 12px 28px;font:13px/1.55 "FusionPixel","Courier New",monospace';
@@ -537,8 +537,22 @@
     if(S.achToast && S.achToast.life>0){ S.achToast.life-=0.016; ctx.save(); ctx.globalAlpha=Math.min(1,S.achToast.life); ctx.fillStyle='#ffe066'; ctx.font='bold 15px "FusionPixel","Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('🏆 成就解锁：'+S.achToast.n, CONFIG.W/2, 120); ctx.textAlign='left'; ctx.restore(); }
   }
   var last=performance.now();
+  // 切后台必须有明确行为：停 BGM、暂停音频上下文、叫停主循环；回来时重置时间基准并解锁音频。
+  // 否则：后台期间 rAF 被浏览器暂停 → 回来 dt 巨大（已 clamp 0.05）但仍会瞬间结算；且 BGM 定时器会在后台继续跑。
+  var _hidden=false;
+  document.addEventListener('visibilitychange', function(){
+    _hidden=!!document.hidden;
+    if(_hidden){
+      stopBGM();
+      try{ if(AC && AC.state==='running') AC.suspend(); }catch(e){}
+    } else {
+      last=performance.now();
+      try{ var _a=ac(); if(_a && _a.state==='suspended') _a.resume(); }catch(e){}
+      if(!muted) startBGM();
+    }
+  });
   var _prevBossIntro=0,_lastKills=0,_lastHit=0,_lastCoins=0,_lastHp=0,_prevDash=0,_lastSwing=0;
-  function frame(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; if(eng.S&&eng.S.hitstop>0){ eng.S.hitstop-=dt; render(); syncUI(); requestAnimationFrame(frame); return; } eng.tick(dt,input()); render(); syncUI();
+  function frame(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; if(_hidden){ requestAnimationFrame(frame); return; } if(eng.S&&eng.S.hitstop>0){ eng.S.hitstop-=dt; render(); syncUI(); requestAnimationFrame(frame); return; } eng.tick(dt,input()); render(); syncUI();
     var S=eng.S; if((S.bossIntro||0)>0 && _prevBossIntro<=0) sfxBoss(); _prevBossIntro=S.bossIntro||0;
     if(S.kills>_lastKills){ if(now-_lastHit>80){ sfxHit(); _lastHit=now; } _lastKills=S.kills; }
     // 金币 / 受击 / 冲刺 / 挥砍 —— 用状态增量触发，避免在引擎里塞表现层
@@ -552,5 +566,7 @@
     if(S.player && S.player.atkAnim>0 && now-_lastSwing>110){ sfxSwing(); _lastSwing=now; }
     requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
+  // 长按不弹系统菜单（移动端 500ms 长按会选中/弹菜单，打断操作）
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); }, {passive:false});
   window.__eng=eng; window.__st=function(){return eng.state;};
 })();

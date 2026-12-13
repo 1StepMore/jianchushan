@@ -51,7 +51,17 @@
       time:0, kills:0, exp:0, level:1, pending:[], spawnAcc:0, fireAcc:0, coins:0, baseCoins:0, runCoins:0,
       reviveUsed:false, doubled:false, bossSpawned:false,
       meta:{ totalExp:0, level:0, pts:0, talents:{hp:0,atk:0,spd:0,fire:0} } };
-    try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = JSON.parse(raw); } catch(e){} S.meta.talents=S.meta.talents||{hp:0,atk:0,spd:0,fire:0}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]==null) S.meta.talents[k]=0; }); if(S.meta.pts==null)S.meta.pts=0;
+    var META_VER=2;
+    // 存档迁移：老档无 v 字段视为 v1；缺字段补默认值，绝不因结构变化崩
+    function migrateMeta(m){
+      if(!m||typeof m!=='object') m={};
+      var v=m.v||1;
+      m.talents=m.talents||{hp:0,atk:0,spd:0,fire:0};
+      ['hp','atk','spd','fire'].forEach(function(k){ if(m.talents[k]==null) m.talents[k]=0; });
+      if(v<2){ m.pts=(m.pts|0); m.ach=m.ach||{}; m.stats=m.stats||{kills:0,victories:0}; m.diff=m.diff||'normal'; }
+      m.v=META_VER; return m;
+    }
+    try { var raw = store.storage.getItem('xxl_meta'); if (raw) S.meta = migrateMeta(JSON.parse(raw)); } catch(e){} S.meta.talents=S.meta.talents||{hp:0,atk:0,spd:0,fire:0}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]==null) S.meta.talents[k]=0; }); if(S.meta.pts==null)S.meta.pts=0;
     if(!S.meta.tree){ S.meta.tree={}; ['hp','atk','spd','fire'].forEach(function(k){ if(S.meta.talents[k]) S.meta.tree[k]=S.meta.talents[k]; }); }
     S.meta.ach=S.meta.ach||{}; S.meta.stats=S.meta.stats||{kills:0,victories:0}; S.meta.diff=S.meta.diff||'normal';
     var TALENT_TREE=[
@@ -350,7 +360,7 @@
     function bankBase(){ if(S.banked) return; S.banked=true; addExp(S.baseCoins||0); }
     function requestDouble(){ adShow('double',function(){ if(!S.doubled){ S.doubled=true; addExp(S.baseCoins||0); S.coins=(S.baseCoins||0)*2; } finishRun(); }, function(){ finishRun(); }); }
     function finishRun(){ bankBase(); S.state='settle'; }
-    function persist(){ try{ store.storage.setItem('xxl_meta', JSON.stringify(S.meta)); }catch(e){} }
+    function persist(){ try{ S.meta.v=(typeof META_VER!=='undefined'?META_VER:2); store.storage.setItem('xxl_meta', JSON.stringify(S.meta)); }catch(e){} }
     var ACH=[ {id:'a_k10',n:'初出茅庐',d:'累计击杀 10 只'}, {id:'a_k100',n:'百妖斩',d:'累计击杀 100 只'}, {id:'a_k500',n:'千妖辟易',d:'累计击杀 500 只'}, {id:'a_lv10',n:'十级突破',d:'单局达到 10 级'}, {id:'a_lv20',n:'二十级',d:'单局达到 20 级'}, {id:'a_boss',n:'首斩妖王',d:'击败第一关 Boss'}, {id:'a_win',n:'出山',d:'通关（两关）'}, {id:'a_orange',n:'传说在手',d:'拿到任意橙色词条'}, {id:'a_coin',n:'富甲一方',d:'单局金币达 100'}, {id:'a_hard',n:'道心坚定',d:'困难难度通关'} ];
     function achList(){ return ACH.map(function(a){ return {id:a.id,name:a.n,desc:a.d,got:!!(S.meta.ach&&S.meta.ach[a.id])}; }); }
     function _achDone(id){ return !!(S.meta.ach&&S.meta.ach[id]); }
