@@ -1,18 +1,45 @@
 /* ui.js — 竖屏 Canvas 渲染 + 输入 + 弹窗（复用 engine + AdAdapter + StorageDriver） */
 (function () {
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),bg2:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image(),wolf_atk:new Image(),archer_atk:new Image(),elite_atk:new Image(),boss_atk:new Image(),tree_atk:new Image(),wolf_hit:new Image(),archer_hit:new Image(),elite_hit:new Image(),boss_hit:new Image(),tree_hit:new Image(),fx_ring:new Image(),player_atk:new Image(),player_hit:new Image(),player_dash:new Image(),fx_orb:new Image()};
-  IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.bg390=new Image(); IMG.bg390.src='assets/bg_390.png'; IMG.bg2.src='assets/bg2.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice_m.png'; IMG.fx_fire.src='assets/fx_fire_m.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth_m.png';  IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
-  // —— 元素命中特效：AI 出图（黑底）→ vfx_black2alpha 转加色贴图 ——
-  ['water','ice','thunder','fire','earth','slash','swordburst','spirit','wind','impact','talisman','crack','firezone'].forEach(function(k){ var _i=new Image(); _i.src='assets/vfx_'+k+'.png'; IMG['vfx_'+k]=_i; });
-  IMG.wolf_atk.src='assets/spr_wolf_atk.png'; IMG.archer_atk.src='assets/spr_archer_atk.png'; IMG.elite_atk.src='assets/spr_elite_atk.png'; IMG.boss_atk.src='assets/spr_boss_atk.png'; IMG.tree_atk.src='assets/spr_tree_atk.png';
-  IMG.wolf_hit.src='assets/spr_wolf_hit.png'; IMG.archer_hit.src='assets/spr_archer_hit.png'; IMG.elite_hit.src='assets/spr_elite_hit.png'; IMG.boss_hit.src='assets/spr_boss_hit.png'; IMG.tree_hit.src='assets/spr_tree_hit.png'; IMG.fx_ring.src='assets/fx_ring.png'; IMG.fx_crack=new Image(); IMG.fx_crack.src='assets/fx_crack.png';
-  IMG.player_atk.src='assets/spr_player_atk.png'; IMG.player_hit.src='assets/spr_player_hit.png'; IMG.player_dash.src='assets/spr_player_dash.png'; IMG.fx_orb.src='assets/fx_orb.png';
-  // —— 三个道途各自的角色贴图（2026-12-12 换用同款 Qwen-Image 画风）——
-  ['player_sword','player_fu','player_ling'].forEach(function(k){ IMG[k]=new Image(); IMG[k].src='assets/spr_'+k+'.png';
-    ['_atk','_hit'].forEach(function(sfx){ IMG[k+sfx]=new Image(); IMG[k+sfx].src='assets/spr_'+k+sfx+'.png'; }); });
-  // —— 地面装饰（石头/草丛/枯树/石板）——
-  ['decor_rock','decor_grass','decor_deadtree','decor_slab'].forEach(function(k){ IMG[k]=new Image(); IMG[k].src='assets/'+k+'.png'; });
+  // ===== 贴图加载 =====
+  // 主路径：图集（8 个请求替代 69 个）。每个 key 仍是一个 <img>（从图集切出来转 data URL），
+  //         所以下游所有 IMG.x.complete / .naturalWidth / ctx.drawImage 逻辑一行都不用改。
+  // 回退路径：atlasmap.js 缺失时按文件逐张加载（与旧行为完全一致）。
+  var IMG={};
+  function loadFromAtlas(M){
+    var cvA=document.createElement('canvas'), cxA=cvA.getContext('2d');
+    Object.keys(M.keys).forEach(function(k){ IMG[k]=new Image(); });
+    Object.keys(M.atlas).forEach(function(name){
+      var a=new Image();
+      a.onload=function(){
+        var ks=Object.keys(M.keys);
+        for(var i=0;i<ks.length;i++){
+          var k=ks[i], r=M.keys[k];
+          if(r[0]!==name) continue;
+          cvA.width=r[3]; cvA.height=r[4];
+          cxA.clearRect(0,0,r[3],r[4]);
+          cxA.drawImage(a, r[1],r[2],r[3],r[4], 0,0,r[3],r[4]);
+          try{ IMG[k].src=cvA.toDataURL('image/png'); }catch(e){}
+        }
+      };
+      a.src=M.atlas[name];
+    });
+  }
+  function loadPerFile(){
+    var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),bg2:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image(),wolf_atk:new Image(),archer_atk:new Image(),elite_atk:new Image(),boss_atk:new Image(),tree_atk:new Image(),wolf_hit:new Image(),archer_hit:new Image(),elite_hit:new Image(),boss_hit:new Image(),tree_hit:new Image(),fx_ring:new Image(),player_atk:new Image(),player_hit:new Image(),player_dash:new Image(),fx_orb:new Image()};
+    IMG.player.src='assets/spr_player.png'; IMG.wolf.src='assets/spr_wolf.png'; IMG.tree.src='assets/spr_tree.png'; IMG.spirit.src='assets/spr_spirit.png'; IMG.boss.src='assets/spr_boss.png'; IMG.sword.src='assets/spr_sword.png'; IMG.jujian.src='assets/spr_jujian.png'; IMG.beast.src='assets/spr_beast.png'; IMG.shuling.src='assets/spr_shuling.png'; IMG.qiling.src='assets/spr_qiling.png'; IMG.bg.src='assets/bg.png'; IMG.bg390=new Image(); IMG.bg390.src='assets/bg_390.png'; IMG.bg2.src='assets/bg2.png'; IMG.archer.src='assets/spr_archer.png'; IMG.elite.src='assets/spr_elite.png'; IMG.fx_ice.src='assets/fx_ice_m.png'; IMG.fx_fire.src='assets/fx_fire_m.png'; IMG.fx_wind.src='assets/fx_wind.png'; IMG.fx_earth.src='assets/fx_earth_m.png';  IMG.fx_lightning.src='assets/fx_lightning.png'; IMG.fx_talisman.src='assets/fx_talisman.png';
+    // —— 元素命中特效：AI 出图（黑底）→ vfx_black2alpha 转加色贴图 ——
+    ['water','ice','thunder','fire','earth','slash','swordburst','spirit','wind','impact','talisman','crack','firezone'].forEach(function(k){ var _i=new Image(); _i.src='assets/vfx_'+k+'.png'; IMG['vfx_'+k]=_i; });
+    IMG.wolf_atk.src='assets/spr_wolf_atk.png'; IMG.archer_atk.src='assets/spr_archer_atk.png'; IMG.elite_atk.src='assets/spr_elite_atk.png'; IMG.boss_atk.src='assets/spr_boss_atk.png'; IMG.tree_atk.src='assets/spr_tree_atk.png';
+    IMG.wolf_hit.src='assets/spr_wolf_hit.png'; IMG.archer_hit.src='assets/spr_archer_hit.png'; IMG.elite_hit.src='assets/spr_elite_hit.png'; IMG.boss_hit.src='assets/spr_boss_hit.png'; IMG.tree_hit.src='assets/spr_tree_hit.png'; IMG.fx_ring.src='assets/fx_ring.png'; IMG.fx_crack=new Image(); IMG.fx_crack.src='assets/fx_crack.png';
+    IMG.player_atk.src='assets/spr_player_atk.png'; IMG.player_hit.src='assets/spr_player_hit.png'; IMG.player_dash.src='assets/spr_player_dash.png'; IMG.fx_orb.src='assets/fx_orb.png';
+    // —— 三个道途各自的角色贴图（2026-12-12 换用同款 Qwen-Image 画风）——
+    ['player_sword','player_fu','player_ling'].forEach(function(k){ IMG[k]=new Image(); IMG[k].src='assets/spr_'+k+'.png';
+      ['_atk','_hit'].forEach(function(sfx){ IMG[k+sfx]=new Image(); IMG[k+sfx].src='assets/spr_'+k+sfx+'.png'; }); });
+    // —— 地面装饰（石头/草丛/枯树/石板）——
+    ['decor_rock','decor_grass','decor_deadtree','decor_slab'].forEach(function(k){ IMG[k]=new Image(); IMG[k].src='assets/'+k+'.png'; });
+  }
+  if(window.ATLAS_MAP && window.ATLAS_MAP.keys && window.ATLAS_MAP.atlas) loadFromAtlas(window.ATLAS_MAP); else loadPerFile();
   var CHAR_IMG={swordsman:'player_sword', fushi:'player_fu', lingmei:'player_ling'};
   function playerImgSet(){ var k=CHAR_IMG[(eng.S&&eng.S.char)||'swordsman']||'player_sword';
     if(IMG[k] && IMG[k].complete && IMG[k].naturalWidth) return k; return 'player'; }
