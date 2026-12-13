@@ -6,11 +6,28 @@
   //         所以下游所有 IMG.x.complete / .naturalWidth / ctx.drawImage 逻辑一行都不用改。
   // 回退路径：atlasmap.js 缺失时按文件逐张加载（与旧行为完全一致）。
   var IMG={};
+  // ===== 启动进度：让玩家看到"在加载"，而不是黑屏等图集 =====
+  var BOOT={total:1, done:0, closed:false};
+  function bootPaint(){
+    var bar=document.getElementById('bootBar'); if(bar){
+      bar.style.width=Math.min(100, Math.round(BOOT.done/BOOT.total*100))+'%';
+    }
+  }
+  function bootFinish(){
+    if(BOOT.closed) return; BOOT.closed=true;
+    var b=document.getElementById('boot');
+    if(b){ b.classList.add('hide'); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 700); }
+  }
+  function bootStep(){ BOOT.done++; bootPaint(); if(BOOT.done>=BOOT.total) bootFinish(); }
+  setTimeout(bootFinish, 8000);   // 兜底：8 秒还没齐也放行，别把玩家卡在加载页
   function loadFromAtlas(M){
     var cvA=document.createElement('canvas'), cxA=cvA.getContext('2d');
     Object.keys(M.keys).forEach(function(k){ IMG[k]=new Image(); });
+    BOOT.total=Object.keys(M.atlas).length+1;   // +1 给字体
+    bootPaint();
     Object.keys(M.atlas).forEach(function(name){
       var a=new Image();
+      a.onerror=function(){ bootStep(); };
       a.onload=function(){
         var ks=Object.keys(M.keys);
         for(var i=0;i<ks.length;i++){
@@ -21,9 +38,15 @@
           cxA.drawImage(a, r[1],r[2],r[3],r[4], 0,0,r[3],r[4]);
           try{ IMG[k].src=cvA.toDataURL('image/png'); }catch(e){}
         }
+        bootStep();
       };
       a.src=M.atlas[name];
     });
+    // 各图集切完（load 回调是同步执行的）后再等字体，然后放行
+    var _waitFont=function(){ bootStep(); };
+    if(document.fonts && document.fonts.ready && document.fonts.ready.then){
+      document.fonts.ready.then(_waitFont, _waitFont);
+    } else { setTimeout(_waitFont, 300); }
   }
   function loadPerFile(){
     var IMG={player:new Image(),wolf:new Image(),tree:new Image(),spirit:new Image(),bg:new Image(),bg2:new Image(),boss:new Image(),sword:new Image(),jujian:new Image(),beast:new Image(),shuling:new Image(),qiling:new Image(),archer:new Image(),elite:new Image(),fx_ice:new Image(),fx_fire:new Image(),fx_wind:new Image(),fx_earth:new Image(),fx_lightning:new Image(),fx_talisman:new Image(),wolf_atk:new Image(),archer_atk:new Image(),elite_atk:new Image(),boss_atk:new Image(),tree_atk:new Image(),wolf_hit:new Image(),archer_hit:new Image(),elite_hit:new Image(),boss_hit:new Image(),tree_hit:new Image(),fx_ring:new Image(),player_atk:new Image(),player_hit:new Image(),player_dash:new Image(),fx_orb:new Image()};
@@ -97,8 +120,34 @@
   function show(id){ ['menu','levelup','dead','settle','pause','tut','ach'].forEach(function(k){ $(k).classList.toggle('show', k===id); }); }
   var lastLevelupState = null, prevState=null;
   function statsHtml(){ var S=eng.S; var t=Math.floor(S.time||0); return '⏱ '+(Math.floor(t/60))+':'+('0'+(t%60)).slice(-2)+' · ☠ '+(S.kills||0)+' · Lv'+(S.level||1)+' · 第'+(S.stage||1)+'关<br>攻击 '+(Math.round((S.player&&S.player.atk)||0))+' · 本局金币 💰'+(S.runCoins||0); }
+  // ===== 轻量本地埋点（不联网、不收集身份；平台侧的留存靠平台后台）=====
+  var STATS_KEY='xxl_stats';
+  function statsLoad(){ try{ var s=JSON.parse(localStorage.getItem(STATS_KEY)||'null'); if(!s||typeof s!=='object') s={pv:0,runs:[]}; s.runs=s.runs||[]; return s; }catch(e){ return {pv:0,runs:[]}; } }
+  function statsSave(s){ try{ localStorage.setItem(STATS_KEY, JSON.stringify(s)); }catch(e){} }
+  (function(){ var s=statsLoad(); s.pv=(s.pv||0)+1; s.first=s.first||Date.now(); s.last=Date.now(); statsSave(s); })();
+  function logRun(result){
+    try{
+      var s=statsLoad(), S2=eng.S;
+      s.runs.push({ t:Date.now(), result:result, sec:Math.round(S2.time||0), kills:S2.kills|0,
+                    lv:S2.level|0, char:S2.char||'?', diff:(S2.diff||'normal') });
+      if(s.runs.length>50) s.runs=s.runs.slice(-50);
+      statsSave(s);
+    }catch(e){}
+  }
+  // 对外可查：控制台 window.__stats() 或在地址后加 ?stats=1
+  window.__stats=function(){ var s=statsLoad(); var n=s.runs.length;
+    var avgT=n?Math.round(s.runs.reduce(function(a,r){return a+r.sec;},0)/n):0;
+    var avgK=n?Math.round(s.runs.reduce(function(a,r){return a+r.kills;},0)/n):0;
+    return { pv:s.pv||0, firstRunAt:s.first||null, runs:n, avgSec:avgT, avgKills:avgK,
+             winRate:n?+(s.runs.filter(function(r){return r.result==='victory';}).length/n).toFixed(2):0,
+             recent:s.runs.slice(-10) };
+  };
+  if(/[?&]stats=1/.test(location.search)){ setTimeout(function(){ try{ alert(JSON.stringify(window.__stats(),null,1)); }catch(e){} }, 1200); }
+
   function syncUI(){
     var st = eng.state;
+    if(st==='playing') eng.S._logged=false;
+    if((st==='dead'||st==='settle'||st==='victory') && !eng.S._logged){ eng.S._logged=true; logRun(st); }
     if (st==='menu') show('menu');
     else if (st==='dead'){ $('deadCoins').textContent = eng.S.baseCoins; var _ds=$('deadStats'); if(_ds)_ds.innerHTML=statsHtml(); show('dead'); }
     else if (st==='settle'){ var _h=$('settle').querySelector('h2'); if(_h) _h.textContent='本局结算'; $('settleCoins').textContent = eng.S.coins; var _ss=$('settleStats'); if(_ss)_ss.innerHTML=statsHtml(); renderTalents(); show('settle'); }

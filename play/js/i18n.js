@@ -78,6 +78,7 @@
     ['运行出错（点击重载）', 'Runtime error (tap to reload)'],
     ['Promise 未捕获', 'Unhandled promise'],
     ['见浮光而不知其来，则精魅已在侧。', 'See a glimmer you cannot trace — the spirit is already beside you.'],
+    ['正在搬运山门…', 'Loading the mountain gate…'],
     // ===== 角色/道途/资源 =====
     ['出山', 'Chu Shan'],
     ['剑客', 'Swordsman'],

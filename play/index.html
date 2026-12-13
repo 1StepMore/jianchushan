@@ -3,11 +3,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>出山 · 竖屏切片</title>
-<meta name="description" content="像素仙侠生存 Roguelike，竖屏单手，浏览器直接玩。">
-<meta property="og:title" content="出山 · 像素仙侠 Roguelike">
-<meta property="og:description" content="4 大流派、60 条词条、2 关妖王。">
-<meta property="og:image" content="https://1stepmore.github.io/jianchushan/img/og-cover.png">
-<meta name="twitter:card" content="summary_large_image">
 <style>
   html,body{margin:0;height:100%;background:#0c0f14;color:#f2e9da;font-family:'FusionPixel',-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
   /* 900×... 舞台：按 390:844 比例自适应视口，桌面也铺满高度、两侧黑边 */
@@ -16,6 +11,13 @@
   canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;image-rendering:crisp-edges;}
   /* 安全区（刘海/手势条）：canvas 保持满屏，DOM 层（弹层/按钮）按安全区内缩 */
   :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);}
+  /* 启动加载层：图集/字体就绪后淡出，避免 4G 下长时间黑屏 */
+  #boot{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0e14;color:#ffe066;font-family:'FusionPixel','Courier New',monospace;transition:opacity .45s}
+  #boot.hide{opacity:0;pointer-events:none}
+  #bootTitle{font-size:26px;letter-spacing:4px;text-shadow:2px 2px 0 #000}
+  #bootBarOuter{width:min(62vw,240px);height:12px;border:3px solid #0a0e14;background:#16202e;box-shadow:3px 3px 0 #0a0e14}
+  #bootBar{height:100%;width:0%;background:linear-gradient(90deg,#8affc1,#5fd0ff);transition:width .18s}
+  #bootMsg{font-size:12px;color:#8fa3b8;letter-spacing:1px}
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
   .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
     background:rgba(10,14,20,.86);box-sizing:border-box;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -60,6 +62,11 @@
 </style>
 </head>
 <body>
+<div id="boot" aria-live="polite">
+  <div id="bootTitle">出山 · CHU SHAN</div>
+  <div id="bootBarOuter"><div id="bootBar"></div></div>
+  <div id="bootMsg">正在搬运山门… / Loading…</div>
+</div>
 <div id="wrap"><div id="stage">
   <canvas id="cv" width="390" height="844"></canvas>
   <button id="pauseBtn" aria-label="暂停" style="position:absolute;top:8px;right:8px;z-index:6;width:34px;height:34px;border-radius:8px;border:2px solid #0a0e14;background:#1b2733;color:#cfe0f0;font-size:15px;box-shadow:2px 2px 0 #0a0e14;cursor:pointer">⏸</button>
