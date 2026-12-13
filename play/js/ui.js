@@ -107,6 +107,10 @@
     else if (st==='tut'){ show('tut'); }
     else if (st==='levelup'){ if(lastLevelupState!=='levelup'){ renderCards(); sfxLevel(); } show('levelup'); }
     else show(null);
+    // 冲刺/暂停按钮只在真正能操作时才显示：选卡/结算/菜单时藏着，否则会压住卡片（线上截图实见）
+    var _dsh=document.getElementById('dashBtn'), _pau=document.getElementById('pauseBtn');
+    if(_dsh) _dsh.style.visibility = (st==='playing') ? 'visible' : 'hidden';
+    if(_pau) _pau.style.visibility = (st==='playing') ? 'visible' : 'hidden';
     panelBtn.style.display=(st==='playing'||st==='paused'||st==='levelup')?'block':'none';
     if(st!=='playing'&&st!=='paused'&&st!=='levelup') panelBox.style.display='none';
     if(st==='dead' && prevState!=='dead') sfxDie();
